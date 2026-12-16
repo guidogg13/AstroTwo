@@ -310,6 +310,9 @@ def _check_consistent(root):
 
 
 @pytest.mark.parametrize("per_instance", [False, True], ids=["istanza_per_thread", "istanza_per_operazione"])
+# T9 prova la correttezza, non la velocità: sul runner Windows le ≥ 1200 operazioni serializzate dal lucchetto durano
+# più di 120 s (fsync e antivirus; 65 P25, D65-16), lì il limite del test è 900 s. macOS e Linux: 120 s.
+@pytest.mark.timeout(900 if os.name == "nt" else 120)
 def test_t9_many_threads(tmp_path, per_instance):
     """T9 del 04 = T17 del 05: 8 thread, ≥ 1200 operazioni, 0 errori, nessuna voce parziale, limite."""
     root = tmp_path / "cache"
