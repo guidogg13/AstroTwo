@@ -83,6 +83,29 @@ def recorded_query(service: str, contains: str) -> str:
     return found[0]
 
 
+#: Tolleranza sulle coordinate del Cone Search registrato (gradi, ≈ 4 µas): RA e Dec propagate sono calcolate con le
+#: funzioni matematiche del sistema e possono differire nell'ultima cifra tra macOS, Linux e Windows (1 ulp, visto
+#: su ubuntu-latest il 2026-12-16 per eta Tau: Dec ``…385726`` contro ``…385722`` registrata su macOS; 65 §3.11).
+SCS_COORD_TOLERANCE_DEG = 1e-9
+
+
+def _nearest_scs_key(query: str) -> str | None:
+    """Chiave ``irsa-scs|…`` registrata con la stessa tabella e lo stesso raggio, RA e Dec entro la tolleranza."""
+    import urllib.parse
+
+    asked = dict(urllib.parse.parse_qsl(query))
+    found = []
+    for key in INDEX:
+        if not key.startswith("irsa-scs|"):
+            continue
+        rec = dict(urllib.parse.parse_qsl(key.split("|", 1)[1]))
+        if rec.keys() != asked.keys() or rec["table"] != asked["table"] or rec["SR"] != asked["SR"]:
+            continue
+        if all(abs(float(rec[c]) - float(asked[c])) <= SCS_COORD_TOLERANCE_DEG for c in ("RA", "DEC")):
+            found.append(key)
+    return found[0] if len(found) == 1 else None
+
+
 class RecordedServices:
     """Server locale con le risposte registrate; ``overrides[(servizio, testo)] = funzione(query) -> risposta``."""
 
@@ -129,6 +152,8 @@ class RecordedServices:
                     out = make(query)
                     return out if isinstance(out, tuple) else (200, "application/x-votable+xml", out)
             key = f"{kind}|{query}"
+            if kind == "irsa-scs" and key not in INDEX:
+                key = _nearest_scs_key(query) or key
             if service == "vizier" and key not in INDEX:
                 return 503, "text/plain", "CDS non raggiungibile (come il 2026-11-07)"
             if key not in INDEX:

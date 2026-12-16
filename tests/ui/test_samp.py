@@ -8,8 +8,6 @@ file di blocco in ``$HOME/.samp`` temporaneo, mai quello vero (controllato da ``
 
 from __future__ import annotations
 
-import os
-import pwd
 import socket
 import threading
 import time
@@ -30,6 +28,7 @@ from astrotwo.ui.samp_link import SampLink
 from tests.core.test_commands_catalog_sky import ROWS, write_catalog
 from tests.core.samp_fakes import JsampLikeHub, TopcatLike, bind_recorder, dead_client
 from tests.ui.test_main_window import make_window, wait_idle
+from tests.votable_check import _HOME as REAL_HOME
 
 PEER = "TOPCAT simulato"
 
@@ -38,7 +37,7 @@ PEER = "TOPCAT simulato"
 def real_samp_untouched(monkeypatch):
     """Il file di blocco SAMP vero (~/.samp dell'utente) non cambia mai durante questi test."""
     monkeypatch.delenv("SAMP_HUB", raising=False)
-    real = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".samp"
+    real = REAL_HOME / ".samp"  # home vera letta prima della home finta: pwd o USERPROFILE (65 P22)
     assert Path.home() != real.parent  # cartella home temporanea del conftest
     before = real.stat().st_mtime_ns if real.exists() else None
     yield

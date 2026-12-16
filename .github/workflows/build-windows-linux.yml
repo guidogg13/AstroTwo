@@ -11,6 +11,12 @@ name: build-windows-linux
 
 on:
   workflow_dispatch:
+    inputs:
+      skip_tests:
+        # Solo per i giri di correzione del W3: il build finale gira sempre con i test (BUILD_INFO.json tests_run).
+        description: "Salta i test di default prima del pacchetto (solo prove intermedie)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,7 +47,7 @@ jobs:
         run: uv sync --locked
 
       - name: Costruzione, pacchetto e controlli W1-W4
-        run: uv run --frozen python scripts/build_windows_linux.py
+        run: uv run --frozen python scripts/build_windows_linux.py ${{ inputs.skip_tests && '--skip-tests' || '' }}
 
       - name: Pacchetto come artefatto
         if: success() || failure()
@@ -98,7 +104,7 @@ jobs:
         run: |
           uv run --frozen python scripts/build_windows_linux.py \
             --appimagetool "$RUNNER_TEMP/appimage/appimagetool" \
-            --appimage-runtime "$RUNNER_TEMP/appimage/runtime-x86_64"
+            --appimage-runtime "$RUNNER_TEMP/appimage/runtime-x86_64" ${{ inputs.skip_tests && '--skip-tests' || '' }}
 
       - name: Pacchetti come artefatto
         if: success() || failure()
