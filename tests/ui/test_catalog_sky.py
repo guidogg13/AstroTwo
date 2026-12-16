@@ -159,7 +159,7 @@ def test_propagated_positions_with_epoch_column(qtbot, win, tmp_path):
     image = write(tmp_path / "img.fits", header(**{"RADESYS": "ICRS", "MJD-OBS": 55000.0}))
     open_file(qtbot, win, "image.open", image)
     text = (write_catalog(tmp_path / "x.xml", (("A", 150.01, 2.005, 3000.0, -2000.0),)) and
-            (tmp_path / "x.xml").read_text())
+            (tmp_path / "x.xml").read_text(encoding="utf-8"))
     text = text.replace('<FIELD name="pmRA"', '<FIELD name="Ep" datatype="double" unit="yr" ucd="time.epoch"/>\n'
                         '<FIELD name="pmRA"').replace("<TD>3000.0</TD>", "<TD>2016.0</TD><TD>3000.0</TD>")
     path = tmp_path / "e.xml"
@@ -401,7 +401,7 @@ def test_t28c_source_card_and_labels_in_the_interface_language(qtbot, win, tmp_p
     # riga senza posizione: colonne non confermate (catalogo senza UCD di posizione)
     message_view.set_language("en")
     plain = tmp_path / "plain.xml"
-    text = (tmp_path / "c.xml").read_text()
+    text = (tmp_path / "c.xml").read_text(encoding="utf-8")
     text = text.replace('ucd="pos.eq.ra;meta.main"', "").replace('ucd="pos.eq.dec;meta.main"', "")
     plain.write_text(text.replace('name="RA_ICRS"', 'name="X1"').replace('name="DE_ICRS"', 'name="X2"'))
     open_file(qtbot, win, "catalog.open_file", str(plain))
@@ -436,7 +436,7 @@ def test_t28c_no_italian_literals_shown_by_the_interface():
                "coord.pointAt.sky: SAMP non dichiara l'epoca (non assunta)"}  # puntamento SAMP ricevuto (40 §3.12)
     found = []
     for path in sorted(pathlib.Path(astrotwo.ui.__file__).parent.glob("*.py")):
-        tree = ast.parse(path.read_text())
+        tree = ast.parse(path.read_text(encoding="utf-8"))
         skip = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):

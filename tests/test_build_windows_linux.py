@@ -250,7 +250,10 @@ def test_classify_native_libraries():
     assert classify("_internal/PySide6/Qt6Core.dll", "Windows")["package"] == "PySide6_Essentials"
     assert classify("_internal/libpython3.12.so.1.0", "Linux")["origin"] == "python"
     assert classify("_internal/VCRUNTIME140.dll", "Windows")["origin"] == "microsoft"  # anche se è nel Python
-    assert classify("_internal/api-ms-win-core-file-l1-1-0.dll", "Windows")["origin"] == "microsoft"
+    assert classify("_internal/api-ms-win-core-file-l1-1-0.dll", "Windows")["origin"] == "unknown"  # mai nel pacchetto
+    assert not bwl.keep_entry("api-ms-win-core-file-l1-1-0.dll", "Windows") and not bwl.keep_entry("ucrtbase.dll",
+                                                                                                    "Windows")
+    assert bwl.keep_entry("VCRUNTIME140.dll", "Windows") and bwl.keep_entry("python312.dll", "Windows")
     assert classify("_internal/mediapipe/libmp.so", "Linux")["origin"] == "unknown"  # fuori dalle dipendenze
     assert classify("_internal/libmistero.so.1", "Linux")["origin"] == "unknown"
     assert classify("_internal/libmistero.dll", "Windows")["origin"] == "unknown"

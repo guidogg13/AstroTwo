@@ -8,6 +8,7 @@ di un incrocio e di una query ADQL. Controlli in ``tests/votable_check.py`` (ID 
 from __future__ import annotations
 
 import urllib.parse
+import urllib.request
 
 import astropy.units as u
 import numpy as np
@@ -118,7 +119,7 @@ def test_samp_table_valid(peer, gaia):  # noqa: F811
         samp.send_table(gaia, table_id="gaia", name="Gaia DR3")
         assert wait_for(lambda: peer.received)
         url = peer.received[0][4]["url"]
-        path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)  # file temporaneo: si legge prima di chiudere
+        path = urllib.request.url2pathname(urllib.parse.urlsplit(url).path)  # file temporaneo: si legge prima di chiudere
         assert_valid_votable(path, SOURCE_UNITS)
         same_values(path, gaia)
 

@@ -227,6 +227,10 @@ source package and its exact version, and the full copyright file of the package
   https://launchpad.net/ubuntu/+source/<source package>/<version>
 and can be replaced like the Qt libraries (separate .so files in AstroTwo/_internal/).
 """
+    terms = ("AstroTwo has no terms of use other than the GPL-3.0. Nothing restricts analysing, reverse engineering,\n"
+             "debugging or modifying AstroTwo or the libraries it contains")
+    terms += (", except the Microsoft Visual C++ runtime DLLs\n(vcruntime140*.dll, msvcp140*.dll), which remain under "
+              "Microsoft's own licence terms (THIRD_PARTY_LICENSES)." if system == "Windows" else ".")
     return f"""AstroTwo {version} ({build}), {package}
 Copyright (C) 2026 Guido Ratti. AstroTwo is free software under the GNU General Public License,
 version 3 or (at your option) any later version (GPL-3.0-or-later): see LICENSE.
@@ -262,8 +266,7 @@ Other components of this package
 
 Terms of use
 ------------
-AstroTwo has no terms of use other than the GPL-3.0. Nothing restricts analysing, reverse engineering,
-debugging or modifying AstroTwo or the libraries it contains.
+{terms}
 """
 
 

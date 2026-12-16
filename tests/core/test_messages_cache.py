@@ -12,6 +12,7 @@ import os
 import sqlite3
 import stat
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -68,6 +69,16 @@ def test_every_error_and_warning_has_code_params_and_catalog_entry(tmp_path, mon
     locked = tmp_path / "bloccata"
     locked.mkdir()
     locked.chmod(stat.S_IRUSR | stat.S_IXUSR)
+    folder_patch = pytest.MonkeyPatch()
+    if os.name == "nt":  # su Windows chmod non toglie la scrittura sulle cartelle (65 P22): la si simula
+        real_mkdir = Path.mkdir
+
+        def refused(path, *args, **kwargs):
+            if locked in Path(path).parents:
+                raise PermissionError(13, "Accesso negato", str(path))
+            return real_mkdir(path, *args, **kwargs)
+
+        folder_patch.setattr(Path, "mkdir", refused)
     try:
         with pytest.warns(CacheWarning) as record:
             off = SharedCache(locked / "AstroTwo")
@@ -81,6 +92,7 @@ def test_every_error_and_warning_has_code_params_and_catalog_entry(tmp_path, mon
         assert warning(record).params == {"reason": "row_not_saved"}
     finally:
         locked.chmod(stat.S_IRWXU)
+        folder_patch.undo()
     # database non utilizzabile (errore di SQLite che non è una corruzione) e ricreazione non riuscita
     def busy(self):
         raise sqlite3.DatabaseError("database is locked")

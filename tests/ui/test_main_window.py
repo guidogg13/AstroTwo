@@ -172,7 +172,7 @@ def test_t1_session_and_settings_menus(qtbot, window, files, tmp_path):  # noqa:
     win.save_session(str(target))
     saved = Path(str(target) + ".astrotwo.json")
     assert saved.is_file() and not win.unsaved()
-    data = json.loads(saved.read_text())
+    data = json.loads(saved.read_text(encoding="utf-8"))
     assert [c["command"]["name"] for c in data["commands"]] == ["moc.open"] and "conversations" not in data
     win.open_path = lambda name: str(saved) if name == "session.open" else None
     trigger(win, "openSession")
@@ -283,7 +283,7 @@ def test_t5_messages_in_the_interface_language(qtbot, window, files, tmp_path, m
         assert win.modals == []
     plain = tmp_path / "plain.xml"
     shutil.copy(files["catalog"], plain)  # catalogo senza UCD: avvisi del 13/05
-    text = plain.read_text().replace('ucd="pos.eq.ra;meta.main"', "").replace('ucd="pos.eq.dec;meta.main"', "")
+    text = plain.read_text(encoding="utf-8").replace('ucd="pos.eq.ra;meta.main"', "").replace('ucd="pos.eq.dec;meta.main"', "")
     plain.write_text(text.replace('name="RA"', 'name="X1"').replace('name="DE"', 'name="X2"'))
     number = len(win.session.history.entries) + 1
     win.submit("catalog.open_file", {"file": {"path": str(plain)}})
@@ -765,7 +765,7 @@ def test_status_bar_cursor_values(window):
 
 def test_main_entry_point():
     import tomllib
-    data = tomllib.loads((Path(__file__).resolve().parents[2] / "pyproject.toml").read_text())
+    data = tomllib.loads((Path(__file__).resolve().parents[2] / "pyproject.toml").read_text(encoding="utf-8"))
     assert data["project"]["scripts"]["astrotwo"] == "astrotwo.ui.main_window:main"
     assert callable(mw.main)
 

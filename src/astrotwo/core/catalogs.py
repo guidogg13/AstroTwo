@@ -804,7 +804,7 @@ def list_tables(source) -> tuple[TableInfo, ...]:
     if fmt == "votable":
         return tuple(_votable_infos(_parse_votable(path)))
     if fmt == "fits":
-        with fits.open(path) as hdul:
+        with fits.open(path, **_FITS_TABLE_OPEN) as hdul:
             return tuple(TableInfo(index=k, name=hdul[k].name, rows=int(hdul[k].header.get("NAXIS2", 0)),
                                    columns=int(hdul[k].header.get("TFIELDS", 0))) for k in _fits_tables(hdul))
     if fmt == "astrores":
@@ -842,8 +842,14 @@ def _read_votable(path: str, table, limits: TableLimits):
     return result, info, coosys
 
 
+#: Opzioni di ``fits.open`` per le tabelle: su Windows senza ``memmap`` (65 P33, sprint W3), perché un file mappato in
+#: memoria non si può cancellare e i file temporanei dei download (14) e dei LINK di ASTRORES (D13-17) restavano
+#: bloccati (``PermissionError`` WinError 32); stessi valori, letti in memoria. macOS e Linux invariati.
+_FITS_TABLE_OPEN = {"memmap": False} if os.name == "nt" else {}
+
+
 def _read_fits(path: str, table, limits: TableLimits):
-    with fits.open(path) as hdul:
+    with fits.open(path, **_FITS_TABLE_OPEN) as hdul:
         infos = [TableInfo(index=k, name=hdul[k].name, rows=int(hdul[k].header.get("NAXIS2", 0)),
                            columns=int(hdul[k].header.get("TFIELDS", 0))) for k in _fits_tables(hdul)]
         info = _choose(infos, table, path)

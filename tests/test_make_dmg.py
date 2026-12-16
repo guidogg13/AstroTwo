@@ -16,6 +16,9 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="script del .dmg solo macOS (60): su Windows i "
+                                "collegamenti simbolici e i percorsi sono diversi (65 P22)")
+
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "make_dmg.py"
 spec = importlib.util.spec_from_file_location("make_dmg", SCRIPT)
 md = importlib.util.module_from_spec(spec)
@@ -142,7 +145,7 @@ def test_execute_with_fake_tools_writes_the_checksum(project, monkeypatch, capsy
     assert md.main(["--execute"]) == 0
     assert not (build / "dmg-root" / "old").exists()  # cartella di lavoro nuova
     assert [c[0] for c in seen] == ["mkdir", "ditto", "hdiutil", "hdiutil"]  # il collegamento lo crea lo script
-    checksum = Path(f"{dmg}.sha256").read_text()
+    checksum = Path(f"{dmg}.sha256").read_text(encoding="utf-8")
     assert checksum == f"{hashlib.sha256(b'fake dmg').hexdigest()}  {dmg.name}\n"
 
 

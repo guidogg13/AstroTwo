@@ -377,7 +377,7 @@ def test_every_error_and_warning_has_code_params_and_catalog_entry(tmp_path, ser
     names = io.StringIO()
     astropy_ascii.write(Table({"Z": [1.0]}), names, format="csv")
     service.routes["/z.csv"] = lambda r: (200, "text/csv", names.getvalue())
-    conflict.write_text(conflict.read_text().replace("/c.xml", "/z.csv").replace("application/x-votable+xml", "text/csv"))
+    conflict.write_text(conflict.read_text(encoding="utf-8").replace("/c.xml", "/z.csv").replace("application/x-votable+xml", "text/csv"))
     seen.error(load_table, conflict, cache=cache)
 
     # --- servizio: regioni e cataloghi --------------------------------------------------------------------------------------------

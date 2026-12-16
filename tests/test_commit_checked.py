@@ -90,7 +90,7 @@ def test_network_skips_are_declared_in_the_message(tmp_path, monkeypatch):
                 '<property name="network_skipped" value="servizio giù: HTTP 404 (simbad.cds.unistra.fr); sonda x: HTTP 404"/>'
                 '</properties><skipped message="servizio giù"/></testcase>'
                 '<testcase classname="t" name="other"><skipped message="altro motivo"/></testcase>'
-                '</testsuite></testsuites>')
+                '</testsuite></testsuites>', encoding="utf-8")
             return 0
         return 0
 

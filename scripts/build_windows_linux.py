@@ -83,6 +83,10 @@ QT_PLUGINS_KEEP: dict[str, dict[str, frozenset[str]]] = {
 #: Mesa del sistema trova la sua libstdc++.
 LINUX_EXCLUDED_LIBS = frozenset({"libstdc++.so.6", "libgcc_s.so.1"})
 
+#: DLL della Universal CRT di Windows mai nel pacchetto (65 P32, sprint W3): sono parte di Windows 10 e 11 (requisito
+#: minimo, ``docs/installation.md``), le carica il sistema; le altre DLL di Microsoft sono il runtime di Visual C++.
+WINDOWS_SYSTEM_DLLS = ("ucrtbase.dll", "api-ms-win-")
+
 #: Moduli di ``keyring`` e delle loro librerie da includere per sistema (31, D65-1): PyInstaller non li vede, perché
 #: il 31 li importa per nome.
 HIDDEN_IMPORTS = {
@@ -172,8 +176,11 @@ def current_system() -> tuple[str, str]:
 
 
 def keep_entry(dest: str, system: str) -> bool:
-    """Come ``build_app.keep_entry`` ma con i plugin di Qt del sistema; traduzioni e QML come nel .app."""
+    """Come ``build_app.keep_entry`` ma con i plugin di Qt del sistema; traduzioni e QML come nel .app. Su Windows senza
+    la Universal CRT (``ucrtbase.dll``, ``api-ms-win-*.dll``): fa parte di Windows 10 e 11, il minimo richiesto (P32)."""
     dest = dest.replace("\\", "/")
+    if system == "Windows" and dest.rsplit("/", 1)[-1].lower().startswith(WINDOWS_SYSTEM_DLLS):
+        return False
     if dest.startswith("PySide6/Qt/qml") or "/qml/" in dest:
         return False
     for prefix in ("PySide6/Qt/translations/", "PySide6/translations/"):
@@ -527,7 +534,7 @@ NATIVE_SECTION = "Librerie native del pacchetto (inventario della costruzione)"
 #: Cartelle delle librerie di sistema di Ubuntu (usrmerge: /lib → /usr/lib), nell'ordine di ricerca.
 LINUX_LIBRARY_DIRS = ("/usr/lib/x86_64-linux-gnu", "/lib/x86_64-linux-gnu", "/usr/lib", "/lib")
 #: DLL di Microsoft (runtime di Visual C++ e Universal CRT): componente «Runtime di Microsoft» del file delle licenze.
-MICROSOFT_RUNTIME = ("vcruntime140", "msvcp140", "concrt140", "ucrtbase", "api-ms-win-")
+MICROSOFT_RUNTIME = ("vcruntime140", "msvcp140", "concrt140")
 
 
 def is_native(path: Path, system: str) -> bool:

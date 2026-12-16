@@ -74,7 +74,7 @@ def report(tmp_path):
     def write(name: str, value: float, unit: str, target: float | None, **detail) -> bool:
         ok = None if target is None else value <= target
         entry = {"test": name, "value": round(value, 3), "unit": unit, "target": target, "ok": ok, **detail}
-        rows = json.loads(path.read_text()) if path.exists() else {"machine": machine(), "results": []}
+        rows = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"machine": machine(), "results": []}
         rows["results"].append(entry)
         path.write_text(json.dumps(rows, indent=2))
         print(f"\nPERF {name}: {value:.2f} {unit} (obiettivo {target}) {'OK' if ok else 'NON RAGGIUNTO' if ok is False else ''}"

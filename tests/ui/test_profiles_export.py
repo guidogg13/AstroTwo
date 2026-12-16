@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import time
 import urllib.parse
+import urllib.request
 
 import pyvo.samp as pyvo_samp
 import pytest
@@ -232,6 +233,7 @@ def test_t20_send_sed_via_samp(qtbot, win, services, peer, monkeypatch):  # noqa
     mtype, params = peer.received[-1][3], peer.received[-1][4]
     assert mtype == "table.load.votable" and params["name"] == "SED TRAPPIST-1"
     assert params["table-id"].startswith(f"astrotwo-{win.samp.launch}-sed{tab.command_number}-")
-    table = parse_votable(urllib.parse.urlparse(params["url"]).path).get_first_table().to_table()
+    path = urllib.request.url2pathname(urllib.parse.urlsplit(params["url"]).path)  # anche «/C:/…» di Windows
+    table = parse_votable(path).get_first_table().to_table()
     points = tab.views["photometry"].data["details"]["points"]
     assert len(table) == len(points) and {"wavelength", "flux_nu", "band", "catalog"} <= set(table.colnames)

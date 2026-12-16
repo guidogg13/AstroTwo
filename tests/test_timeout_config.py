@@ -2,8 +2,11 @@
 # Copyright (C) 2026 Guido Ratti
 """Un test fermo diventa un fallimento con il suo nome (pytest-timeout, ``pyproject.toml``)."""
 
+import os
 import tomllib
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -15,6 +18,7 @@ def test_timeout_configured_for_every_test():
     assert any(d.startswith("pytest-timeout") for d in dev)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="metodo signal di pytest-timeout: niente SIGALRM su Windows (65 P30)")
 def test_hanging_test_fails_with_its_name(pytester):
     """Metodo ``signal`` nel test interno (``thread`` terminerebbe anche questo processo)."""
     pytester.makepyfile(test_hang="""

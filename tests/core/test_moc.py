@@ -331,7 +331,7 @@ def test_write_round_trip(tmp_path, fmt):
         theader = fits.getheader(tmp_path / "time.fits", 1)
         assert (theader["MOCDIM"], theader["ORDERING"], theader["TIMESYS"]) == ("TIME", "RANGE", "TCB")
     if fmt == "json":
-        assert list(json.loads((tmp_path / "time.json").read_text())) == ["t"]
+        assert list(json.loads((tmp_path / "time.json").read_text(encoding="utf-8"))) == ["t"]
 
 
 def test_describe(tmp_path):

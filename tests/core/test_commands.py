@@ -280,7 +280,7 @@ def test_t14_state_differs(registry, files, tmp_path):
     s = build_session(registry, files)
     path = tmp_path / "s.astrotwo.json"
     s.save(path, app_version="0.1.0")
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     data["final_state"]["layers"][1]["opacity"] = 0.25
     path.write_text(json.dumps(data))
     report = Session.load(path, registry).replay()
@@ -294,7 +294,7 @@ def test_t12_versions(registry, files, tmp_path):
     run(s, "catalog.open_file", file={"path": files["catalog"]})
     path = tmp_path / "s.astrotwo.json"
     s.save(path, app_version="0.1.0")
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     data["commands"][0]["command"]["version"] = 2
     path.write_text(json.dumps(data))
     assert Session.load(path, registry).replay().stop.code == "COMMAND_VERSION_UNSUPPORTED"
@@ -595,7 +595,7 @@ def test_t16_no_secrets(registry, files, tmp_path, monkeypatch):
     s = build_session(registry, files)
     path = tmp_path / "s.astrotwo.json"
     s.save(path, app_version="0.1.0")
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     assert fake_key not in text and "dev.pages.astrotwo.ai" not in text and "keychain" not in text.lower()
     assert str(registry.cache.root) not in text and "cache.sqlite" not in text
 
@@ -609,7 +609,7 @@ def test_t18_requested_by(registry, files, tmp_path):
     assert len({json.dumps(r.values, sort_keys=True) for r in results}) == 1  # stessi risultati
     path = tmp_path / "s.astrotwo.json"
     s.save(path, app_version="0.1.0")
-    saved = [c["command"]["requested_by"] for c in json.loads(path.read_text())["commands"][1:]]
+    saved = [c["command"]["requested_by"] for c in json.loads(path.read_text(encoding="utf-8"))["commands"][1:]]
     assert saved[3] == {"source": "ai", "conversation": "c1", "turn": 3, "call": "call-7", "profile": "anthropic",
                         "model": "model-x"} and saved[1] == {"source": "mouse"}
     reopened = Session.load(path, registry)
@@ -632,8 +632,8 @@ def test_t21_conversations_block(registry, files, tmp_path):
     s.save(plain, app_version="0.1.0")
     block = [{"conversation": "c1", "messages": [{"role": "user", "text": "apri cat.xml"}]}]
     s.save(with_block, app_version="0.1.0", conversations=block)
-    assert "conversations" not in json.loads(plain.read_text())
-    assert json.loads(with_block.read_text())["conversations"] == block
+    assert "conversations" not in json.loads(plain.read_text(encoding="utf-8"))
+    assert json.loads(with_block.read_text(encoding="utf-8"))["conversations"] == block
     with pytest.raises(ValueError):
         s.save(tmp_path / "c.astrotwo.json", app_version="0.1.0",
                conversations=[{"messages": [{"text": f"apri {files['catalog']}"}]}])

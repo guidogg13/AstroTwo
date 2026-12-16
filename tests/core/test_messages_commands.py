@@ -232,7 +232,7 @@ def test_session_file_errors(registry, files, tmp_path):
     s = build_session(registry, files)
     path = tmp_path / "s.astrotwo.json"
     s.save(path, app_version="0.1.0")
-    original = json.loads(path.read_text())
+    original = json.loads(path.read_text(encoding="utf-8"))
     # file di sessione: illeggibile, struttura, comando non valido, schema più recente
     path.write_text("{non json")
     assert seen.raised(Session.load, path, registry).params["reason"] == "unreadable"

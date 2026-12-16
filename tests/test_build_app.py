@@ -26,6 +26,7 @@ QTCORE = SITE / "PySide6" / "Qt" / "lib" / "QtCore.framework" / "Versions" / "A"
 CSPICE = SITE / "spiceypy" / "utils" / "libcspice.dylib"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="script del .dmg solo macOS (60): su Windows i percorsi hanno «\\» (65 P22)")
 def test_t2_spec_contains_data_exclusions_and_plist(tmp_path):
     stage = tmp_path / "stage"
     text = build_app.spec_text(entry=tmp_path / "launch.py", stage=stage, icon=None, version="0.1.0-beta.5",
@@ -89,6 +90,7 @@ def test_t4_reference_outside_the_app(tmp_path):
     assert check.detail == {"Contents/Frameworks/libcspice.dylib": ["/opt/homebrew/lib"]}
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="script del .dmg solo macOS (60): su Windows i percorsi hanno «\\» (65 P22)")
 def test_v6_snapshot_detects_writes(tmp_path):
     (tmp_path / "a.txt").write_text("a")
     before = build_app.snapshot(tmp_path)

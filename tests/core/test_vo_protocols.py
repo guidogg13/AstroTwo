@@ -12,6 +12,7 @@ from __future__ import annotations
 import io
 import time as _time
 import urllib.parse
+import urllib.request
 
 import astropy
 import astropy.units as u
@@ -1201,7 +1202,7 @@ def test_t7_samp_send_table(peer, catalog):
         assert wait_for(lambda: peer.received)
         params = peer.received[0][4]
         assert peer.received[0][3] == "table.load.votable" and params["table-id"] == "t1"
-        path = urllib.parse.unquote(urllib.parse.urlsplit(params["url"]).path)
+        path = urllib.request.url2pathname(urllib.parse.urlsplit(params["url"]).path)
         got = parse_votable(path).get_first_table().to_table(use_names_over_ids=True)  # come lo legge il client
         for name in ("RA", "DE", "Vmag"):
             assert np.array_equal(np.asarray(got[name]), np.asarray(catalog.table[name])) and got[name].unit == catalog.table[name].unit

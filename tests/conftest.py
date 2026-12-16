@@ -21,6 +21,10 @@ from astrotwo.core.cache import SharedCache
 # Test dell'interfaccia con pytest-qt sulla piattaforma Qt ``offscreen`` (senza schermo, 40 §12). Qui e non in
 # ``tests/ui/conftest.py``: un secondo modulo ``conftest`` nasconderebbe questo a ``tests/test_network_retries.py``.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Stile Fusion nei test su ogni sistema (65 P31, sprint W3): con ``offscreen`` è già quello di macOS e Linux; su Windows
+# Qt sceglierebbe lo stile nativo (margini e misure minime più grandi: pannelli più larghi, cielo di 320 pixel invece
+# di 587). L'aspetto nativo di Windows si guarda a mano nel megatest (62 §3.16).
+os.environ.setdefault("QT_STYLE_OVERRIDE", "Fusion")
 
 #: Limite per test di rete (secondi): comprende le ripetizioni (``_with_network_retries``); gli altri test hanno
 #: ``timeout`` di ``pyproject.toml`` (pytest-timeout, metodo ``thread``).

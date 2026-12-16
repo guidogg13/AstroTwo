@@ -823,7 +823,7 @@ def test_t15_build_hips_two_images_and_png(tmp_path):
     result = build_hips([a, b], tmp_path / "hips", order=4, hips_id="TEST/P/due", title="Due immagini",
                         method="nearest", tile_width=64, formats=("png", "jpeg"), display=(-2.0, 12.0, "linear"))
     assert result.formats == ("fits", "png", "jpeg")
-    props = parse_properties((result.path / "properties").read_text())
+    props = parse_properties((result.path / "properties").read_text(encoding="utf-8"))
     assert props["hips_tile_format"] == ("fits png jpeg",) and props["hips_pixel_cut"] == ("-2.0 12.0",)
     # Pixel nella sovrapposizione: media delle due immagini (copertura piena) ricalcolata con nearest.
     hp = HEALPix(nside=2 ** (4 + 6), order="nested")
@@ -883,7 +883,7 @@ def test_t16_build_hips_errors(tmp_path):
     (out / "altro.txt").write_text("già qui")
     with pytest.raises(FileExistsError):
         build_hips([image], out, order=3, hips_id="TEST/P/x", title="x", method="bilinear", tile_width=64)
-    assert (out / "altro.txt").read_text() == "già qui"
+    assert (out / "altro.txt").read_text(encoding="utf-8") == "già qui"
     for bad in ({"tile_width": 100}, {"hips_id": "ivo://TEST/P/x"}, {"title": ""}, {"formats": ("gif",)}):
         args = dict(order=3, hips_id="TEST/P/x", title="x", method="bilinear", tile_width=64) | bad
         with pytest.raises(ValueError):

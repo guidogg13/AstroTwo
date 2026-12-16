@@ -3346,6 +3346,17 @@ def _differences(recorded: object, found: object, path: str = "") -> list[dict]:
     return [] if recorded == found else [{"path": path, "recorded": recorded, "found": found}]
 
 
+
+def _strings_of(value) -> list[str]:
+    """Tutti i testi (chiavi e valori) di una struttura JSON, senza l'escape del JSON."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, Mapping):
+        return [t for k, v in value.items() for t in (_strings_of(k) + _strings_of(v))]
+    if isinstance(value, (list, tuple)):
+        return [t for v in value for t in _strings_of(v)]
+    return []
+
 class Session:
     """Sessione: spazio di lavoro, cronologia e registro; ``save``, ``load``, ``replay`` (§3.4).
 
@@ -3395,6 +3406,8 @@ class Session:
                 "final_state": self.workspace.state.state_json()}
         if conversations is not None:
             text = json.dumps(list(conversations))
+            if os.name == "nt":  # 65 P34 (sprint W3): nel JSON «\» diventa «\\», si cerca anche nei testi veri
+                text += "\n" + "\n".join(_strings_of(list(conversations)))
             folders = [path for path in files if path in text or str(Path(path).parent) + os.sep in text]
             if folders:
                 raise ValueError("blocco conversations con percorsi completi dei file: i nomi vanno senza cartelle "

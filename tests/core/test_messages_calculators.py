@@ -97,7 +97,7 @@ def test_every_error_has_code_params_and_catalog_entry(tmp_path, monkeypatch, se
     seen.expression("1e308 * 10")
     seen.expression("1+1+1", max_length=3)  # length
     seen.expression("((1))", max_depth=1)  # depth
-    seen.expression("1" + "+1" * 3000, max_length=10**7, max_depth=10**6)  # chain
+    seen.expression("1" + "+1" * 1200, max_length=10**7, max_depth=10**6)  # chain (1200: il parser di Windows non arriva a 3000, 65 P30)
     seen.expression("1" + "+1" * 100000, max_length=10**7, max_depth=10**6)  # parser
     seen.expression("skydist(1:2:3, 0, 0, 0)")  # colon_ambiguous
     seen.expression("skydist(1:2:3, 0, 0, 0)", colon_units=5)  # colon_units_value

@@ -62,10 +62,10 @@ def test_recompare_second_run_of_2026_11_10(tmp_path):
     run = tmp_path / "run2"
     run.mkdir()
     shutil.copy(RUN2 / "results.json", run / "results.json")
-    saved = json.loads((run / "results.json").read_text())
+    saved = json.loads((run / "results.json").read_text(encoding="utf-8"))
     assert sum(r["outcome"] == "fail" for r in saved["rows"]) == 2
     assert vp.recompare_run(run) == 0
-    again = json.loads((run / "results-recompared.json").read_text())
+    again = json.loads((run / "results-recompared.json").read_text(encoding="utf-8"))
     rows = again["rows"]
     assert len(rows) == len(saved["rows"])
     assert {k: sum(r["outcome"] == k for r in rows) for k in ("pass", "fail", "not measured")} == \
@@ -76,9 +76,9 @@ def test_recompare_second_run_of_2026_11_10(tmp_path):
     assert again["meta"]["recompared"]["changed"] == [["3C 273", "sp_type (SIMBAD)", "fail", "pass"],
                                                       ["M 13", "sp_type (SIMBAD)", "fail", "pass"]]
     # i file salvati nel repository coincidono con il ricalcolo (nessuna data a parte quella del ricalcolo)
-    committed = json.loads((RUN2 / "results-recompared.json").read_text())
+    committed = json.loads((RUN2 / "results-recompared.json").read_text(encoding="utf-8"))
     assert committed["rows"] == rows
-    assert (RUN2 / "results-recompared.md").read_text() == (run / "results-recompared.md").read_text()
+    assert (RUN2 / "results-recompared.md").read_text(encoding="utf-8") == (run / "results-recompared.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize(("astro", "ref", "same"), [

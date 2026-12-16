@@ -79,7 +79,8 @@ def test_package_file_per_system(system):
     # Sprint W3 (D65-7 completata): testi integrali delle componenti solo Windows o solo Linux, nessuna «da completare»
     platform_texts = {
         "Windows": ("D3D12 Memory Allocator", "Wintab API", "Data Compression Library (zlib)", "Mesa 11.2.2",
-                    "University of Illinois/NCSA Open Source License", "Runtime di Microsoft Visual C++"),
+                    "University of Illinois/NCSA Open Source License", "Runtime di Microsoft Visual C++",
+                    "MICROSOFT VISUAL C++ 2015 - 2022 RUNTIME"),
         "Linux": ("XCB-XInput", "xdg-shell", "Data Compression Library (zlib)", "Runtime statico dell'AppImage",
                   "musl as a whole is licensed under the following standard MIT license",
                   "GNU LESSER GENERAL PUBLIC LICENSE\n                       Version 2.1", "ncurses", "Sleepycat"),

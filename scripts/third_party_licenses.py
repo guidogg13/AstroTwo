@@ -296,19 +296,16 @@ def _platform_components(system: str) -> tuple[Component, ...]:
                 license_text=_texts(folder, ("MESA-11.2.2-license.txt", "LLVM-3.6.2-LICENSE.TXT")),
             ),
             Component(
-                name="Runtime di Microsoft Visual C++ (vcruntime140, msvcp140) e Universal CRT",
-                version="dalle ruote di Python e di PySide6",
-                license="Microsoft Software License Terms, codice ridistribuibile (Distributable Code)",
+                name="Runtime di Microsoft Visual C++ (vcruntime140, msvcp140, concrt140)",
+                version="2015-2022",
+                license="Microsoft Software License Terms, Microsoft Visual C++ 2015 - 2022 Runtime",
                 source=("DLL di Microsoft incluse senza modifiche dal Python di python-build-standalone e dalla ruota "
-                        "di PySide6 (elenco nell'inventario delle librerie native in fondo); su Windows 10 e 11 la "
-                        "Universal CRT fa già parte del sistema"),
-                license_text=(
-                    "Questi file sono il runtime di Microsoft Visual C++ e la Universal CRT, ridistribuibili come "
-                    "\"Distributable Code\" secondo le condizioni di licenza di Microsoft Visual Studio "
-                    "(https://visualstudio.microsoft.com/license-terms/) e della Universal CRT "
-                    "(https://learn.microsoft.com/cpp/windows/universal-crt-deployment). Sono inclusi senza modifiche, "
-                    "come fanno il Python ufficiale e le ruote di PySide6; nessun altro uso è concesso da AstroTwo. "
-                    "Il testo delle condizioni di Microsoft non è riprodotto qui (D65-15)."),
+                        "di PySide6 (elenco nell'inventario delle librerie native in fondo); testo da "
+                        "https://visualstudio.microsoft.com/license-terms/vs2022-cruntime/ (SHA-256 del file in "
+                        "scripts/licenses/windows/README.md). Le DLL di Microsoft restano soggette a questi termini, "
+                        "non alla GPL né alla LGPL; la Universal CRT (ucrtbase.dll, api-ms-win-*.dll) non è nel "
+                        "pacchetto: fa parte di Windows 10 e 11"),
+                license_text=(folder / "MSVC-RUNTIME-2015-2022-LICENSE.txt").read_text(encoding="utf-8"),
             ),
         )
     folder = _LICENSES_DIR / "appimage"

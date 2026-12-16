@@ -82,7 +82,8 @@ def test_t2_degrees_and_radians():
 
 def test_t3_no_code_execution(tmp_path):
     marker = tmp_path / "eseguito"
-    attempts = (f"__import__('os').system('touch {marker}')", f"open('{marker}', 'w')", "exec('1')",
+    target = marker.as_posix()  # su Windows «C:\Users…» dentro un testo Python sarebbe un errore di sintassi (65 P30)
+    attempts = (f"__import__('os').system('touch {target}')", f"open('{target}', 'w')", "exec('1')",
                 "print(1)", "x + 1", "(1).real", "True + 1")
     for text in attempts:
         with pytest.raises(CalculatorError) as exc:
