@@ -13,6 +13,12 @@
 > D65-7, D65-8, D65-9, D65-10** come nel consiglio di §13 e chiede di correggere i punti «bloccante» e «da
 > correggere» (§3.7), il test dell'identità dei byte sui tre runner (§3.8), il workflow manuale dei pacchetti (§3.9),
 > la documentazione e la sezione Windows/Linux della `62` per il W3. D65-6 (macchine virtuali) resta aperta.
+>
+> Sprint **W3** (2026-12-16, decisioni del proprietario del 2026-12-16): si fanno adesso le versioni per Windows e
+> Linux; lavoro sul branch `windows-linux` (push solo lì, il merge su `main` lo decide il proprietario); workflow veri
+> sui runner fino al verde, licenze complete dei pacchetti, nessun controllo con le mani su Windows e Linux (**D65-12**,
+> decisa), chiavi API provate sui runner, documenti. Restano valide D65-1…D65-5, D65-7…D65-10; **D65-11 decisa**
+> (nessuna firma per Windows e Linux nella 1.1). Megatest in UTM e rilascio 1.1: sprint **W4**. Dettagli in §3.11.
 
 ## 2. Scopo
 
@@ -65,6 +71,18 @@ Le righe si riferiscono al commit del W1. «W1» nella colonna Stato = corretto 
 | P21 | **Documentazione** per gli utenti solo macOS («Apri comunque», `.dmg`) | `docs/installation.md`, `README.md` | solo aspetto | Nel W2/W3 con i pacchetti (Windows SmartScreen «Ulteriori informazioni → Esegui comunque») | **W2b** (`docs/installation.md`) |
 | P22 | **Test** non portabili: `import pwd` (non esiste su Windows), backend Security di macOS importato in testa al file, permessi POSIX (`umask`, `chmod`), confronto di `THIRD_PARTY_LICENSES` | `tests/votable_check.py`, `tests/ai/test_keychain_keys.py`, `tests/ai/test_messages_keychain.py`, `tests/analysis/test_profile_export.py`, `tests/ui/test_export_png.py`, `tests/core/test_cache.py`, `tests/test_third_party_licenses.py` | da correggere (solo test) | `pwd` facoltativo; test del Portachiavi di macOS solo su macOS; permessi POSIX saltati su Windows; confronto delle licenze solo su macOS fino a D65-7 | **W1** |
 | P23 | **Estrazione del repository su Windows**: `core.autocrlf` di git sul runner convertirebbe i file in CRLF e i confronti byte per byte dei test fallirebbero | `.github/workflows/tests.yml` | da correggere (solo CI) | `git config --global core.autocrlf false` prima del checkout | **W1** |
+| P24 | **Astropy 8.0.1 su Windows**: un VOTable `BINARY`/`BINARY2` con una colonna `long` e `null="-9223372036854775808"` (`oid` di ogni risposta di SIMBAD) dà `OverflowError` (`fast_binparse_long` riceve il null come `long` del C, 32 bit su Windows): niente SIMBAD, niente profilo | `astropy/io/votable/src/fast_converters.pyx:154` (Astropy 8.0.1) | bloccante | Solo su Windows e solo con Astropy 8.0.1: `Long.binparse` in Python puro (`src/astrotwo/core/astropy_windows.py`, caricato da `astrotwo.core`); corretto upstream in Astropy 8.0.2 (commit `5e39dece70`): aggiornamento in **D65-15** | **W3** |
+| P25 | **Cache su Windows sotto carico**: attese del lucchetto di SQLite oltre 5 s (`fsync` e antivirus) → `database is locked` (T9 del 04 sul runner: 37 errori su ≥ 1200 operazioni) | `core/cache.py:262` | da correggere | 30 s solo su Windows (**D65-16**, decisa) | **W3** |
+| P26 | **Python dei runner**: con `UV_PYTHON=3.12` uv prendeva il Python 3.12.10 del runner Windows (`hostedtoolcache`), non python-build-standalone 3.12.16 del Mac: pacchetto con un altro Python e altre licenze | `.github/workflows/*.yml` | bloccante (per i pacchetti) | `UV_PYTHON=3.12.16`, `UV_PYTHON_PREFERENCE=only-managed`; la generazione delle licenze rifiuta un altro Python | **W3** |
+| P27 | **Librerie di Ubuntu nel pacchetto Linux**: PyInstaller porta ~60 librerie di sistema, tra cui la pila GTK3 di `libqgtk3` (LGPL) e `libstdc++`/`libgcc_s` (con un Mesa del sistema più nuovo possono non caricarsi) | `scripts/build_windows_linux.py` | da correggere | **D65-14** (decisa): niente `libqgtk3`, `libstdc++` e `libgcc_s` dal sistema, librerie non più chieste tolte (`readelf` `NEEDED`); le restanti nell'inventario delle licenze | **W3** |
+| P28 | **OpenGL software di Windows**: `opengl32sw.dll` di PySide6 6.11.3 è Mesa 11.2.2 con LLVM 3.6.2 (2016), probabilmente solo OpenGL 3.3 core; il cielo vuole 4.1 core | `PySide6/opengl32sw.dll` | da verificare (W4) | **D65-13** (aperta: prova nella VM del W4, poi eventualmente un Mesa recente per Windows) | da verificare |
+| P29 | **`SOURCES.txt` dei pacchetti** con il testo del `.dmg` (`.dmg`, `AstroTwo.app/Contents/Frameworks`, `codesign`) | `app_bundle.sources_text` | da correggere (obblighi LGPL) | Testo per sistema (`sources_text(info, system)`), macOS invariato | **W3** |
+| P30 | **Test di Windows** legati al sistema dei test, non all'app: server finti che vedono `ConnectionAbortedError` (WinError 10053) invece di `BrokenPipeError`, URL `file:` convertiti con `unquote`, lettura di file senza `encoding` (cp1252) | `tests/ai/fake_providers.py`, `tests/ui/test_samp.py`, `tests/ai/test_provider_adapter.py` | da correggere (solo test) | `ConnectionError`, `url2pathname`, UTF-8 esplicito | **W3** |
+| P32 | **Universal CRT nel pacchetto Windows** (`ucrtbase.dll`, 43 `api-ms-win-*.dll` portate dal Python): parte di Windows 10 e 11, non coperte dai termini del runtime di Visual C++ | `scripts/build_windows_linux.py` | solo aspetto (licenze) | Escluse dal pacchetto (`WINDOWS_SYSTEM_DLLS`) | **W3** |
+| P33 | **FITS mappati in memoria su Windows**: `_read_fits` del 13 apre con il `memmap` di Astropy; un file mappato non si cancella e i file temporanei di download (14), SSA e LINK di ASTRORES (D13-17) davano `PermissionError` (WinError 32): tabelle FITS da rete non caricate | `core/catalogs.py:846` | bloccante | Su Windows `memmap=False` (`_FITS_TABLE_OPEN`), stessi valori; macOS e Linux invariati | **W3** |
+| P34 | **Privacy della sessione su Windows**: il controllo dei percorsi completi nel blocco `conversations` (05 §3.4) cerca nel testo JSON, dove `\` diventa `\\`: `C:\Users\…` passava | `core/commands.py:3398` | da correggere (privacy) | Su Windows si cerca anche nei testi veri (`_strings_of`); macOS e Linux invariati | **W3** |
+| P35 | **Tabella ricevuta via SAMP su Windows** (`SampHub` senza `on_table_reference`): `file:///C:/…` convertito con `unquote` → `/C:/…`, tabella non letta (P4 aveva corretto solo `save_votable`) | `core/vo_protocols.py:3043` | bloccante | `file_url_path` su Windows; macOS e Linux invariati | **W3** |
+| P31 | **Geometria della finestra di prova su Windows** (`offscreen`): testo della barra di stato tagliato, un `view.set_center` in più all'avvio, limiti di zoom diversi; causa: `offscreen` su Windows non trova font (`QT_QPA_FONTDIR` vuota nella ruota di PySide6), testi misurati con metriche di ripiego | `tests/conftest.py` | da correggere (solo test) | Nei test `QT_QPA_FONTDIR=%WINDIR%\Fonts` su Windows e stile Fusion ovunque (già quello di macOS e Linux) | **W3** |
 
 **Controllati e senza problemi:** provider IA locali (`provider_adapter.py:227-233`: solo URL `http://localhost:11434/v1`
 e `:1234/v1`, AstroTwo non avvia Ollama né LM Studio; su Windows la risoluzione di `localhost` prima in `::1` è da
@@ -226,6 +244,46 @@ Nuova sezione **§3.16 della `62`** (prove W1–W16): pacchetti scaricati dagli 
 con l'emulazione x86_64, Ubuntu 24.04 x86_64 emulato; configurazione da D65-6), limiti delle VM scritti (OpenGL solo
 software, emulazione lenta, niente HiDPI vero). Le prove della 1.0 per macOS non cambiano.
 
+### 3.11 Sprint W3: workflow veri, correzioni, licenze, niente mani (2026-12-16)
+
+Branch `windows-linux` (da `main` `836aa99`; il ramo remoto, fermo al W1, è avanzato senza conflitti). Push solo lì;
+merge su `main` deciso dal proprietario. Nessuna release, tag, versione o `.dmg` nuovi.
+
+1. **Workflow sui runner.** `tests.yml` si lancia anche a mano su un ramo (`gh workflow run tests.yml --ref
+   windows-linux`), con l'input `pytest_args` solo per le diagnosi (vuoto = suite di default). `build-windows-linux.yml`
+   ha l'input `skip_tests` (default falso) per i giri intermedi; il build finale gira con i test. In entrambi il Python
+   è quello di uv, python-build-standalone **3.12.16** (`UV_PYTHON=3.12.16`, `UV_PYTHON_PREFERENCE=only-managed`, P26).
+2. **Correzioni dai fallimenti reali** (§3.2): P35 (tabella SAMP ricevuta su Windows), P24 (Astropy 8.0.1 su Windows, `src/astrotwo/core/astropy_windows.py`),
+   P25/D65-16 (lucchetto della cache), P26 (Python), P29 (`SOURCES.txt`), P30 e P31 (test). Prima del W3 su Windows la
+   raccolta dei test si fermava (`import pwd` in `tests/ui/test_samp.py`) e su Linux 8 test del profilo fallivano per
+   1 ulp di differenza della libm nella posizione propagata di eta Tau (Cone Search di IRSA registrato riconosciuto
+   ora con RA e Dec entro 10⁻⁹ gradi, `tests/analysis/profile_fakes.py`).
+3. **Licenze complete dei pacchetti (D65-7).** `THIRD_PARTY_LICENSES` del pacchetto: Python 3.12.16+20261026 con i
+   testi delle librerie di quel sistema (`PACKAGE_PYTHON_LICENSES`; un altro Python fa fallire la generazione); avvisi
+   di Qt 6.11.3 di macOS più quelli solo Windows (D3D12MemoryAllocator, wintab, zlib) o solo Linux (xcb, wayland, zlib)
+   da `qtbase` 6.11.3; Windows: Mesa 11.2.2 e LLVM 3.6.2 di `opengl32sw.dll`, termini di Microsoft del runtime di
+   Visual C++ 2015-2022 (testo integrale); Linux: runtime statico dell'AppImage (type2-runtime 20251108 con musl,
+   libfuse 3.15.0 LGPL-2.1, squashfuse 0.5.2, zstd, zlib). Testi e provenienza (URL, SHA-256) in `scripts/licenses/`.
+   Dopo PyInstaller lo script aggiunge l'**inventario delle librerie native**: per ogni file `.dll`/`.pyd`/`.so*`
+   l'origine (ruota Python con la sua voce, Python, runtime di Microsoft, oppure pacchetto di Ubuntu 22.04 con versione,
+   sorgente esatto, link a Launchpad e file `copyright` integrale). Una libreria senza origine nota **ferma la
+   costruzione**; il controllo **W6** rilegge l'inventario nel pacchetto scompattato (anche nell'AppImage estratta) e
+   fallisce se un file manca o avanza. `SOURCES.txt` per sistema: fonti di PySide6, Qt, Mesa/LLVM (Windows), runtime
+   dell'AppImage e librerie di Ubuntu (Linux), come sostituire le librerie Qt; su Windows l'eccezione delle DLL di
+   Microsoft, che restano sotto i termini di Microsoft.
+4. **Contenuto dei pacchetti.** Linux (D65-14): niente `libqgtk3` né la pila GTK3, niente `libstdc++`/`libgcc_s`,
+   librerie di sistema non più chieste da nessun file tolte (`readelf` `NEEDED`): da ~78 a 34 librerie di Ubuntu.
+   Windows (P32): niente Universal CRT (`ucrtbase.dll`, `api-ms-win-*.dll`), parte di Windows 10 e 11.
+5. **Niente mani (D65-12).** PyInstaller esclude `mediapipe`, `cv2` e `astrotwo.ui.hand_control`; i workflow non
+   installano extra (test); controllo **W5** sui pacchetti: nessun file né cartella con `mediapipe`, `opencv`, `cv2`,
+   `hand_control`, `hand_landmarker` e nessun modulo di quei nomi nell'archivio PYZ dell'eseguibile (letto con
+   `PyInstaller.archive.readers`; un archivio illeggibile fa fallire W5).
+6. **Chiavi API sui runner (D65-1).** `tests/test_keys_os_store.py`, attivo solo con `ASTROTWO_KEY_STORE_EXPECT`:
+   Windows (Gestione credenziali del runner) e Linux con GNOME Keyring in una sessione D-Bus: la chiave finta va e torna
+   con il backend forzato del 31 (mai `keyring.get_keyring`) e nessun file della home finta la contiene, anche dal
+   dialogo delle impostazioni; Linux senza Secret Service: `KEYCHAIN_UNAVAILABLE`, nulla salvato, il testo
+   `KEYCHAIN_UNAVAILABLE…` nelle impostazioni; nessun backend su file installato.
+
 ## 4. Cosa NON fa
 
 - Non cambia niente su macOS: nessun comportamento nuovo, nessun nuovo `.dmg`, la 1.0 resta quella del build 9.
@@ -233,6 +291,8 @@ software, emulazione lenta, niente HiDPI vero). Le prove della 1.0 per macOS non
 - Non sceglie in silenzio posti dei file, backend delle chiavi, formati dei pacchetti, scorciatoie: sono D65-n.
 - Non porta AstroTwo su Windows ARM64 nativo né su Linux ARM64 (§3.4, D65-5).
 - Non fa il push del workflow, non crea tag né release.
+- Nel W3 non porta il controllo con le mani su Windows e Linux (D65-12), non unisce `windows-linux` né `gesti-mani` a
+  `main`, non fa il megatest in UTM né il rilascio 1.1 (sprint W4), non aggiorna Astropy (D65-15).
 
 ## 5. Livello e dipendenze
 
@@ -260,6 +320,12 @@ software, emulazione lenta, niente HiDPI vero). Le prove della 1.0 per macOS non
   `astrotwo.ui.sky_renderer_gl.opengl_choice`, `apply_software_opengl`, `is_software_renderer`, `SOFTWARE_GL_KEY`,
   `SOFTWARE_GL_ENV`; `scripts/export_fingerprints.py` (`fingerprints()`, `write_case(folder)`, `--output`,
   `--compare`).
+- W3: `astrotwo.core.astropy_windows.apply(os_name=None) -> bool`, `AFFECTED`; `astrotwo.core.cache.SQLITE_LOCK_TIMEOUT`;
+  `astrotwo.app_bundle.sources_text(info, system=None)`, `PACKAGE_EXTRA_SOURCES`; in `scripts/build_windows_linux.py`
+  `check_no_hands`, `check_native_licenses`, `native_inventory`, `add_native_licenses`, `prune_linux_binaries`,
+  `HANDS_EXCLUDES`, `LINUX_EXCLUDED_LIBS`, `WINDOWS_SYSTEM_DLLS`; in `scripts/third_party_licenses.py`
+  `PACKAGE_PYTHON`, `PACKAGE_PYTHON_LICENSES`, `QT_PLATFORM_NOTICES`; input `pytest_args` di `tests.yml` e
+  `skip_tests` di `build-windows-linux.yml`.
 
 ## 8. Librerie e standard di riferimento
 
@@ -321,11 +387,27 @@ Non applicabile: nessuno strumento nuovo; P5 rafforza solo la riduzione dei perc
   (`test_opengl_choice_and_software_renderers`, `test_apply_software_opengl`, `test_configure_opengl_*`,
   `test_opengl_fallback_declared`).
 
+- **T11** (W3, runner) Pacchetti senza controllo con le mani (D65-12): **W5** su `.zip`, `.tar.gz` e AppImage estratta;
+  sul Mac `test_w5_no_hands_files_and_modules`, `test_w5_unreadable_archive_fails`,
+  `test_spec_excludes_hands_and_workflows_install_no_extra`.
+- **T12** (W3, runner) Licenze complete: **W6** (ogni libreria nativa nell'inventario di `THIRD_PARTY_LICENSES`, e
+  viceversa); costruzione fermata da una libreria senza origine (`test_add_native_licenses_refuses_unknown`); file per
+  sistema con i testi di Python, Qt, Mesa/LLVM e Microsoft (Windows), runtime dell'AppImage (Linux)
+  (`test_package_file_per_system`); `SOURCES.txt` per sistema (`test_sources_text_of_the_packages`); D65-14
+  (`test_prune_linux_binaries_d65_14`).
+- **T13** (W3, runner) Chiavi API nell'archivio vero del sistema e mai in file (`tests/test_keys_os_store.py`: Windows,
+  Linux con GNOME Keyring, Linux senza Secret Service).
+- **T14** (W3) Correzioni solo Windows provate sul Mac contro il comportamento di riferimento: Astropy
+  (`tests/core/test_astropy_windows.py`), lucchetto della cache (`test_sqlite_lock_timeout_per_system`).
+
 ## 13. Decisioni aperte
 
 **Decise dal proprietario il 2026-11-16 (brief del W2), come nel consiglio:** D65-1 (a), D65-2 (a), D65-3 (a), D65-4
-(a) su `ubuntu-22.04` con `.tar.gz`, D65-5 (a), D65-7 (a), D65-8 (b), D65-9 come proposto, D65-10 (a). **Aperte:**
-D65-6 e la nuova D65-11 (W2). La tabella resta come memoria delle proposte.
+(a) su `ubuntu-22.04` con `.tar.gz`, D65-5 (a), D65-7 (a), D65-8 (b), D65-9 come proposto, D65-10 (a).
+**Decise dal proprietario il 2026-12-16 (sprint W3):** D65-11 (a) nessuna firma per Windows e Linux nella 1.1; D65-12
+(brief del W3) controllo con le mani solo macOS; D65-14 (a) e D65-16 (a) durante lo sprint, come nel consiglio.
+**Aperte:** D65-6, D65-13 (prova nel W4, decisione del proprietario del 2026-12-16), D65-15. La tabella resta come
+memoria delle proposte.
 
 | ID | Domanda | Proposte | Consiglio |
 |---|---|---|---|
@@ -340,6 +422,11 @@ D65-6 e la nuova D65-11 (W2). La tabella resta come memoria delle proposte.
 | **D65-9** | **Scorciatoie** su Windows e Linux (40) | Schermo intero **F11** (`StandardKey.FullScreen`), modo notte **Ctrl+Shift+N**, assistente **Ctrl+Shift+A**, impostazioni **Ctrl+,**; macOS invariato (⌃⌘F, ⌃⌘N, ⌃⌘A, ⌘,) | Come proposto: niente tasto Windows/Super (preso dal sistema), F11 è la convenzione di Windows e dei desktop Linux |
 | **D65-10** | **Identità byte per byte** tra sistemi | (a) dati (CSV, ECSV, VOTable, FITS, MOC, sessione, `properties`) identici, provati con impronte sui tre runner; PNG e PDF «stesso contenuto», non stessi byte (font del sistema, data del PDF); sessioni non portabili tra sistemi (percorsi assoluti), dichiarato; (b) anche PNG identici, con un font dentro l'app | **(a)**: i dati scientifici sono quelli che devono essere riproducibili; per il PNG servirebbe disegnare tutto il testo con un font nostro, lavoro grande per un guadagno piccolo |
 | **D65-11** | **Firma dei pacchetti** di Windows (Authenticode) e di Linux (W2) | (a) nessuna firma nella 1.1: impronta SHA-256 accanto a ogni pacchetto, istruzioni per SmartScreen in `docs/installation.md` (come il `.dmg` 1.0 senza Developer ID); (b) certificato Authenticode (OV/EV, a pagamento, o Azure Trusted Signing) per lo `.zip`; (c) firma GPG dell'AppImage | **(a)** per la 1.1: stessa scelta del Mac 1.0 (A6-b), nessun costo; SmartScreen chiede una volta sola. (b) da riconsiderare se gli utenti Windows lo chiedono; (c) poco usata dagli utenti dell'AppImage |
+| **D65-12** | **Controllo con le mani** (prototipo sul branch `gesti-mani`) su Windows e Linux | — | **Deciso dal proprietario il 2026-12-16 (brief del W3): solo macOS.** Le versioni Windows e Linux non lo hanno; il branch `gesti-mani` non si unisce a `main` in questo sprint. Quando un giorno verrà unito: la funzione disattivata e il pulsante nascosto fuori da macOS (controllo su `sys.platform`), l'extra «hands» (`mediapipe`, OpenCV) mai nei build di Windows e Linux. Garanzie già nel W3: PyInstaller esclude `mediapipe`, `cv2` e `astrotwo.ui.hand_control`; i workflow non installano extra; il controllo **W5** fallisce se un pacchetto contiene file o moduli del controllo con le mani o `hand_landmarker.task` |
+| **D65-13** | **OpenGL software su Windows**: `opengl32sw.dll` di PySide6 6.11.3 è Mesa 11.2.2 con LLVM 3.6.2 (P28) | (a) provare nella VM del W4 e decidere dopo; (b) includere subito un Mesa recente per Windows (mesa-dist-win, MIT; versione e SHA-256 fissati nel workflow, licenze nel pacchetto, ~+30 MB); (c) nessun ripiego su Windows, limite scritto | **(a)** (deciso come passo dal proprietario il 2026-12-16): se nella VM il cielo non si vede, consiglio (b) |
+| **D65-14** | **Librerie di Ubuntu nel pacchetto Linux** (P27) | (a) togliere `libqgtk3` (e la pila GTK3) e `libstdc++`/`libgcc_s`; (b) togliere solo `libqgtk3`; (c) lasciare tutto, documentato | **Deciso (a) dal proprietario il 2026-12-16**: meno librerie LGPL, `libstdc++` del sistema (≥ quella di 22.04) per il Mesa del sistema; le librerie rimaste nell'inventario delle licenze (§3.11); da provare nel W4 (W18 della `62`) |
+| **D65-15** | **Aggiornare Astropy** 8.0.1 → 8.0.3 (P24 corretto upstream in 8.0.2) | (a) con la prossima versione per macOS (1.0.1 o 1.1): `uv.lock`, `THIRD_PARTY_LICENSES`, test di rete e validazione, poi togliere `astropy_windows.py`; (b) subito su `windows-linux` (cambia anche macOS) | **(a)**: nel W3 macOS resta invariato (regola dello sprint); la correzione solo Windows si spegne da sola con un Astropy non in `AFFECTED` |
+| **D65-16** | **Lucchetto di SQLite della cache su Windows** (P25; `04` §3: 5 s) | (a) 30 s solo su Windows; (b) 30 s ovunque; (c) 5 s e limite dichiarato | **Deciso (a) dal proprietario il 2026-12-16**: `SQLITE_LOCK_TIMEOUT` del 04, macOS e Linux invariati |
 
 ## 14. Registro modifiche
 
@@ -348,3 +435,4 @@ D65-6 e la nuova D65-11 (W2). La tabella resta come memoria delle proposte.
 | 2026-11-16 | Claude Code | Creazione del file (stato: bozza), sprint W1, su richiesta del proprietario (decisioni del 2026-11-16 nella nota in testa). Analisi di portabilità: 23 punti (P1–P23) con file, riga, gravità e correzione; ruote di `uv.lock` per sistema; correzioni del W1 senza cambi su macOS (P2–P5, P22, P23); workflow `.github/workflows/tests.yml` (non spinto); D65-1…D65-10 aperte con consiglio. |
 | 2026-11-16 | Claude Code | **Sprint W2a** (brief del proprietario del 2026-11-16): D65-1, 2, 3, 4, 5, 7, 8, 9, 10 decise come nel consiglio (D65-6 aperta). Correzioni senza cambi su macOS (§3.7): chiavi per sistema (31), cartelle per sistema (04, 25, 40), OpenGL di ripiego dichiarato (41), scorciatoie (40), testi della chiave (40, 44). Identità dei byte (§3.8): `scripts/export_fingerprints.py`, impronte di riferimento, test T9 e job `fingerprints` del workflow `tests`. Stati P1, P6, P10–P13, P15, P16 → W2. Stato del file: bozza. |
 | 2026-11-16 | Claude Code | **Sprint W2b:** §3.9 pacchetti (workflow manuale `build-windows-linux.yml`, `scripts/build_windows_linux.py`, `.zip` di Windows, AppImage e `.tar.gz` di Linux su `ubuntu-22.04`, `.sha256`, controlli W1–W4 sui pacchetti scompattati, autocontrollo per sistema e `--report-file` nel 60, licenze per pacchetto con le componenti da completare); §3.10 megatest W1–W16 nella `62` §3.16; `docs/installation.md` per Windows e Linux con i limiti; P7, P8, P9, P18, P21 → W2b; T7, T8. Stato del file: bozza. |
+| 2026-12-16 | Claude Code | **Sprint W3** (decisioni del proprietario del 2026-12-16; branch `windows-linux`): nota in testa, §3.2 P24–P34, nuova §3.11 (workflow veri, correzioni, licenze complete con inventario delle librerie native e W6, D65-14, Universal CRT, niente mani con W5, chiavi sui runner), §4, §7, §12 T11–T14, §13 D65-11/12/14/16 decise e D65-13, D65-15 aperte. Esiti dei runner e artefatti nel report dello sprint e in `panoramica.md`. Stato del file: bozza. |

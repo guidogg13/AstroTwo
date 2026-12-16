@@ -220,9 +220,12 @@ che si legge tutto (U3); nome **AstroTwo** nella barra dei menu (L5).
 | D9 | Bloccare solo il mirror di Harvard (`simbad.harvard.edu`) in `/etc/hosts` in un giorno in cui il CDS risponde 404 (o bloccare entrambi): profilo di `Vega` | Errore della sezione Identità «no server answers (tried 2 …)» che riporta anche il **primo errore** (il messaggio del server del CDS) |
 | D8 | Esportare un PDF e un PNG (E2, E6), poi `ls -l` sui file | Permessi `-rw-r--r--` (0644 con l'umask normale), non `-rw-------` |
 
-### 3.16 Windows e Linux nelle macchine virtuali UTM (W) — sprint W3, rilascio 1.1
+### 3.16 Windows e Linux nelle macchine virtuali UTM (W) — sprint W4, rilascio 1.1
 
-Aggiunta nello sprint W2 (2026-11-16, `65` §3.10) per il **W3**: si fa sui pacchetti scaricati dagli artefatti del
+Aggiunta nello sprint W2 (2026-11-16, `65` §3.10); dal 2026-12-16 (decisione del proprietario nel brief del W3) il
+megatest in UTM e il rilascio 1.1 sono lo sprint **W4**. Aggiornata nel W3 con gli esiti dei runner (`65` §3.11):
+W3 con Mesa 11.2.2 su Windows (D65-13), W12 con il messaggio vero, W16 con l'inventario delle librerie, nuove W17
+(niente mani) e W18 (Linux senza tema GTK, D65-14). Si fa sui pacchetti scaricati dagli artefatti del
 workflow manuale `build-windows-linux` (non sul `.dmg`), in due macchine virtuali UTM sul Mac: **Windows 11 ARM**
 (AstroTwo x86_64 nell'emulazione di Windows) e **Ubuntu 24.04 x86_64 emulato** (QEMU). Prove brevi: il resto è già
 coperto dalle prove automatiche sui runner (test di default, impronte dei file di dati, autocontrollo e prova di fumo
@@ -238,7 +241,7 @@ Mac (i servizi giù valgono come per il megatest della 1.0).
 |---|---|---|
 | W1 | Windows: scaricare lo `.zip` e il `.sha256`, controllare l'impronta in PowerShell (`docs/installation.md`) | Le due impronte coincidono |
 | W2 | Windows: **Extract All…** in una cartella dell'utente, doppio clic su `AstroTwo.exe` | SmartScreen «Windows protected your PC» → **More info → Run anyway**; nessuna richiesta di diritti di amministratore; finestra di AstroTwo |
-| W3 | Windows: primo avvio nella VM | Messaggio `GL_UNAVAILABLE` e «dal prossimo avvio … OpenGL software» (o subito il disegno software, se Qt lo sceglie da solo); dopo il riavvio il cielo si vede, con «OpenGL di ripiego in uso (llvmpipe …)» nei messaggi e nella barra di stato. Se anche il software non va: annotare il messaggio (D65-8 da rivedere) |
+| W3 | Windows: primo avvio nella VM | Messaggio `GL_UNAVAILABLE` e «dal prossimo avvio … OpenGL software» (o subito il disegno software, se Qt lo sceglie da solo); dopo il riavvio il cielo si vede, con «OpenGL di ripiego in uso (llvmpipe …)» nei messaggi e nella barra di stato. **Attenzione (W3):** `opengl32sw.dll` di PySide6 6.11.3 è Mesa 11.2.2 (LLVM 3.6.2), che probabilmente arriva solo a OpenGL 3.3 core: se dopo il riavvio compare `GL_SOFTWARE` `software_failed` o `GL_UNAVAILABLE`, annotare versione e messaggio per **D65-13** (non è un KO della 1.1 finché D65-13 non è decisa) |
 | W4 | Windows: *Go to* `M 45`, **Catalog in view…** Gaia DR3, clic su una stella | Survey e catalogo come su macOS; scheda della sorgente con i valori |
 | W5 | Windows: profilo di `51 Peg`, poi **Export…** ECSV e PDF in `Documenti` | Cinque sezioni fino a «Done»; file scritti; l'ECSV si apre in Blocco note con a capo corretti e caratteri non ASCII leggibili |
 | W6 | Windows: scorciatoie **F11**, **Ctrl+Shift+N**, **Ctrl+Shift+A**, **Ctrl+,** | Schermo intero, modo notte, assistente, impostazioni; nessuna scorciatoia presa dal sistema |
@@ -247,11 +250,13 @@ Mac (i servizi giù valgono come per il megatest della 1.0).
 | W9 | Linux: `sha256sum -c` dell'AppImage e del `.tar.gz`, `chmod +x`, avvio dell'AppImage | Impronte OK; AstroTwo si avvia senza installare `libfuse2` |
 | W10 | Linux: come W3 e W4 | Disegno software dichiarato (Mesa llvmpipe); survey e catalogo come su macOS |
 | W11 | Linux: profilo di `51 Peg` ed **Export…** ECSV e PDF | Come W5 |
-| W12 | Linux: chiave finta nell'assistente con GNOME Keyring attivo (sessione di Ubuntu) | La voce compare e sparisce in *Passwords and Keys* (Seahorse); senza Secret Service (es. sessione senza portachiavi) messaggio «Secret Service non disponibile», il resto funziona |
+| W12 | Linux: chiave finta nell'assistente con GNOME Keyring attivo (sessione di Ubuntu) | La voce compare e sparisce in *Passwords and Keys* (Seahorse); senza Secret Service (es. sessione senza portachiavi) nelle impostazioni `KEYCHAIN_UNAVAILABLE` (Secret Service non disponibile), chiave non salvata da nessuna parte, il resto funziona (già provato sui runner: `tests/test_keys_os_store.py`) |
 | W13 | Linux: `ls ~/.cache/astrotwo ~/.local/share/astrotwo` dopo W10–W11 | Cartelle presenti; nessuna `~/Library` |
 | W14 | Linux: avvio dal `.tar.gz` scompattato (`./AstroTwo/AstroTwo`) | Come W9 |
 | W15 | Una sessione salvata su macOS con un file aperto, aperta su Windows | Errore dichiarato (`file_unreadable` / `path_not_absolute`), nessun crash: limite documentato (D65-10) |
-| W16 | Licenze: **Help → Licenses…** su Windows e su Linux | `THIRD_PARTY_LICENSES` del pacchetto (con `pywin32-ctypes` su Windows, `SecretStorage` su Linux) e l'elenco delle componenti ancora da completare (D65-7) |
+| W16 | Licenze: **Help → Licenses…** su Windows e su Linux | `THIRD_PARTY_LICENSES` del pacchetto (con `pywin32-ctypes` su Windows, `SecretStorage` su Linux), in fondo l'inventario delle librerie native (su Linux con il pacchetto di Ubuntu e il sorgente esatto); `SOURCES.txt` senza `.dmg` né `AstroTwo.app`; nessuna componente «da completare» (D65-7) |
+| W17 | Windows e Linux: barra degli strumenti e menu | Nessun pulsante né voce del controllo con le mani (D65-12: solo macOS, solo sul branch `gesti-mani`); il controllo W5 dei pacchetti l'ha già verificato sui file |
+| W18 | Linux: **File → Open…** e un dialogo qualunque | Stile di Qt (Fusion) e, se c'è, il dialogo dei file del portale del desktop; nessun errore per il tema GTK mancante (D65-14); AstroTwo parte anche su Ubuntu 24.04 con la `libstdc++` del sistema |
 
 ## 4. Cosa NON fa
 
@@ -421,3 +426,4 @@ build 8):
 | 2026-11-14 | Claude Code | **Sprint D14a (decisioni del proprietario del 2026-11-13):** **D62-8 decisa** (§13): tre correzioni (VOTable validi con ID univoci, «Immagini: completata» nel PDF italiano, etichette inglesi nell'interfaccia inglese), due controlli nuovi nella suite (schema dei VOTable, lingua dell'interfaccia e dei PDF), lettura 180 s per i provider locali, build 8 scartato, candidato build 9 autorizzato, regola di stop. Stato `bozza` invariato. |
 | 2026-11-16 | Claude Code | **Sprint W2b (Windows e Linux):** nuova §3.16 «Windows e Linux nelle macchine virtuali UTM (W)», prove W1–W16 per il W3 sui pacchetti del workflow `build-windows-linux`, con i limiti delle VM (OpenGL solo software, emulazione lenta, niente HiDPI vero). Le prove per macOS e la 1.0 non cambiano. Stato: bozza. |
 | 2026-11-17 | Claude Code | **Sprint D15a (decisioni del proprietario del 2026-11-15):** **approvato dal proprietario** (stato `approvato`). Megatest **superato** sul build 9: parte a mano fatta da Guido, tutte le prove ok tranne tre non fatte per Gaia e CDS giù («Aperture», I4, profilo di TRAPPIST-1 dall'assistente); un problema non bloccante (righe lunghe tagliate nel pannello dell'assistente) nella lista «1.0.1»; esito in `docs/megatest-runs/1.0.0.md`. D62-5 cambiata: immagini dopo la 1.0, riferimenti tolti dal README, voce nella lista «1.0.1». La §3.16 (W, Windows e Linux) resta per la 1.1. |
+| 2026-12-16 | Claude Code | **Sprint W3 (decisioni del proprietario del 2026-12-16):** §3.16 rinominata «sprint W4» (megatest in UTM e rilascio 1.1 nel W4); W3 con Mesa 11.2.2 di `opengl32sw.dll` (D65-13 aperta), W12 con `KEYCHAIN_UNAVAILABLE` e le prove sui runner, W16 con l'inventario delle librerie native e `SOURCES.txt` per sistema (D65-7 completata); nuove W17 (niente mani, D65-12) e W18 (Linux senza tema GTK né `libstdc++` nel pacchetto, D65-14). Stato invariato. |

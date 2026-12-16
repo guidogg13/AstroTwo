@@ -82,7 +82,9 @@ Requirements: **Windows 10 or 11, 64-bit (x86_64)**. On Windows 11 on ARM the x8
 3. Right-click the zip → **Extract All…**, and choose a folder you own, for example `C:\Users\<you>\AstroTwo-<version>`. No administrator rights are needed and nothing is installed in the system.
 4. Open the extracted **AstroTwo** folder and double-click **AstroTwo.exe**.
 
-**SmartScreen.** The Windows package is not signed with a code-signing certificate. The first time, Windows may show *"Windows protected your PC"*. After checking the SHA-256 (step 2), click **More info**, then **Run anyway**. Windows remembers the choice for that copy of the program.
+**SmartScreen.** The Windows package is not signed with a code-signing certificate. The first time, Windows may show *"Windows protected your PC"*. After checking the SHA-256 (step 2), click **More info**, then **Run anyway**. Windows remembers the choice for that copy of the program. If the zip was blocked as a whole (the **Run anyway** button is missing), right-click the zip **before** extracting it → **Properties** → tick **Unblock** → **OK**, then extract it again.
+
+**API keys on Windows** are kept only in **Credential Manager** (*Control Panel → Credential Manager → Windows Credentials*, entries `dev.pages.astrotwo.ai`), never in a file. If Credential Manager cannot be reached, the assistant settings say so (`KEYCHAIN_UNAVAILABLE`) and the key is not saved anywhere.
 
 To uninstall, delete the extracted folder. To remove the data too, delete `%LOCALAPPDATA%\AstroTwo\`; API keys can be deleted from the assistant settings or in *Credential Manager → Windows Credentials* (entries `dev.pages.astrotwo.ai`).
 
@@ -95,7 +97,7 @@ Requirements: **64-bit x86_64 Linux with glibc 2.35 or later** (for example Ubun
 - `AstroTwo-<version>-linux-x86_64.AppImage`: one file, nothing to install. It does not need FUSE 2 (static runtime).
 - `AstroTwo-<version>-linux-x86_64.tar.gz`: the same program as a folder.
 
-Download the package and its `.sha256` file into the same folder, then:
+Download the package and its `.sha256` file into the same folder. The AppImage must be made executable once (`chmod +x`, or *Properties → Permissions → Allow executing file as program* in the file manager); then start it:
 
 ```bash
 sha256sum -c AstroTwo-<version>-linux-x86_64.AppImage.sha256   # must print: OK
@@ -111,17 +113,22 @@ tar xzf AstroTwo-<version>-linux-x86_64.tar.gz
 ./AstroTwo/AstroTwo
 ```
 
-**API keys on Linux** are kept in the desktop's **Secret Service** (GNOME Keyring, KWallet 5.97 or later, KeePassXC with Secret Service enabled). If no Secret Service is running (for example on a server without a desktop session), the assistant says that the key store is not available; everything else works.
+The AppImage does not need FUSE 2. If your system cannot mount it at all (no FUSE, for example in a container), start it with `./AstroTwo-<version>-linux-x86_64.AppImage --appimage-extract-and-run`, or use the `.tar.gz`.
+
+The Linux packages use the C++ runtime (`libstdc++`) and the OpenGL drivers of your system. They do not include the GTK theme of Qt: windows and dialogs use Qt's own style (and the desktop portal for file dialogs, where available).
+
+**API keys on Linux** are kept in the desktop's **Secret Service** (GNOME Keyring, KWallet 5.97 or later, KeePassXC with Secret Service enabled), never in a file. If no Secret Service is running (for example on a server without a desktop session), the assistant says that the key store is not available (`KEYCHAIN_UNAVAILABLE`), the key is not saved anywhere, and everything else works.
 
 To uninstall, delete the AppImage or the folder. To remove the data too, delete `~/.cache/astrotwo/` and `~/.local/share/astrotwo/` (or the folders under `$XDG_CACHE_HOME` and `$XDG_DATA_HOME`, if you set them).
 
 ## Limits on Windows and Linux
 
 - **Only x86_64.** There is no native package for Windows on ARM or Linux on ARM: some scientific libraries AstroTwo uses are not available for those systems yet.
-- **Software OpenGL fallback.** The sky view needs OpenGL 4.1. In virtual machines, remote desktops or with old drivers it may not be there: AstroTwo then says so and, from the next start, draws the sky in software (Mesa *llvmpipe*), which is slower. The status bar and the messages say when the software fallback is in use. To choose yourself, start AstroTwo with the environment variable `ASTROTWO_OPENGL=software` or `ASTROTWO_OPENGL=native`. On macOS there is no fallback.
+- **Software OpenGL fallback.** The sky view needs OpenGL 4.1. In virtual machines, remote desktops or with old drivers it may not be there: AstroTwo then says so and, from the next start, draws the sky in software (Mesa *llvmpipe*), which is slower. The status bar and the messages say when the software fallback is in use. To choose yourself, start AstroTwo with the environment variable `ASTROTWO_OPENGL=software` or `ASTROTWO_OPENGL=native`. On macOS there is no fallback. On Linux the software renderer is the Mesa of your system. On Windows it is the `opengl32sw.dll` that comes with Qt (Mesa 11.2.2), which may not reach OpenGL 4.1: whether the sky can be drawn without a suitable graphics card on Windows is still being checked.
 - **Sessions are not portable between systems.** A session file stores the full paths of the files you opened (`C:\…` on Windows, `/home/…` on Linux, `/Users/…` on macOS), so a session saved on one system does not reopen on another. Exported data files (CSV, ECSV, VOTable, FITS, MOC) are byte-for-byte the same on every system; PNG and PDF exports have the same content but may differ in fonts and dates.
 - **Keyboard shortcuts** without the Windows/Super key: full screen **F11**, night mode **Ctrl+Shift+N**, assistant **Ctrl+Shift+A**, settings **Ctrl+,**. On macOS: ⌃⌘F, ⌃⌘N, ⌃⌘A, ⌘,.
 - **Not signed.** Neither package is signed (Windows SmartScreen asks once; see above). Check the SHA-256 of every download.
+- **Licences.** *Help → Licenses…* shows the third-party licences of the package you installed: for Windows and Linux they also list every native library in the package (with, for the Ubuntu libraries on Linux, the exact source package and version) and where to get the sources (`SOURCES.txt`).
 
 ## Run from source (for developers)
 
