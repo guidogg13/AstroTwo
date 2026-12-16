@@ -880,7 +880,7 @@ def test_t16_build_hips_errors(tmp_path):
         build_hips([dc_replace(image, wcs=None)], out, order=3, hips_id="TEST/P/x", title="x", method="bilinear")
     assert err.value.code == "WCS_MISSING"
     out.mkdir()
-    (out / "altro.txt").write_text("già qui")
+    (out / "altro.txt").write_text("già qui", encoding="utf-8")
     with pytest.raises(FileExistsError):
         build_hips([image], out, order=3, hips_id="TEST/P/x", title="x", method="bilinear", tile_width=64)
     assert (out / "altro.txt").read_text(encoding="utf-8") == "già qui"

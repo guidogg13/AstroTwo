@@ -210,7 +210,8 @@ def astrotwo_profile(name: str, out: Path) -> dict:
         values = json.loads(json.dumps(result.values))
         record = {"status": result.status, "error": None if result.error is None else str(result.error),
                   "values": without_images(values)}
-        (out / f"{stem}-result.json").write_text(json.dumps(record, indent=1, ensure_ascii=False))
+        (out / f"{stem}-result.json").write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding="utf-8",
+                                                 newline="\n")
         if values.get("sections"):
             export_profile(merge_profile_results([(number, values)]), out / f"{stem}-profile.ecsv", "ecsv")
         return values
@@ -570,8 +571,9 @@ def recompare_run(run: Path) -> int:
     meta = {**saved["meta"], "recompared": {"date": now(), "rule": "D25-24: empty text = value declared absent",
                                             "changed": [list(c) for c in changed]}}
     (run / "results-recompared.json").write_text(json.dumps({"meta": meta, "rows": rows}, indent=1,
-                                                            ensure_ascii=False, default=str))
-    (run / "results-recompared.md").write_text(markdown(rows))
+                                                            ensure_ascii=False, default=str), encoding="utf-8",
+                                                 newline="\n")
+    (run / "results-recompared.md").write_text(markdown(rows), encoding="utf-8", newline="\n")
     for c in changed:
         print(f"{c[0]} · {c[1]}: {c[2]} → {c[3]}", file=sys.stderr)
     total = {k: sum(r["outcome"] == k for r in rows) for k in ("pass", "fail", "not measured")}
@@ -606,8 +608,8 @@ def main() -> int:
             "tolerances": {"distance_parallax_relative": TOL_DISTANCE_PARALLAX, "sed_flux_relative": TOL_SED_FLUX,
                            "separation_arcsec": TOL_SEPARATION_ARCSEC}}
     (args.out / "results.json").write_text(json.dumps({"meta": meta, "rows": rows}, indent=1, ensure_ascii=False,
-                                                      default=str))
-    (args.out / "results.md").write_text(markdown(rows))
+                                                      default=str), encoding="utf-8", newline="\n")
+    (args.out / "results.md").write_text(markdown(rows), encoding="utf-8", newline="\n")
     total = {k: sum(r["outcome"] == k for r in rows) for k in ("pass", "fail", "not measured")}
     print(f"total: {total}; written {args.out}", file=sys.stderr)
     return 0

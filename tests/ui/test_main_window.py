@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QElapsedTimer, QLocale, QSettings, Qt, QTimer
-from PySide6.QtGui import QFont, QFontMetrics, QPalette
-from PySide6.QtWidgets import QApplication, QDialogButtonBox
+from PySide6.QtGui import QFont, QFontInfo, QFontMetrics, QPalette
+from PySide6.QtWidgets import QApplication, QDialogButtonBox, QToolBar
 
 from astrotwo.core import catalogs, hips
 from astrotwo.core import coordinates_wcs as cw
@@ -826,9 +826,17 @@ def test_test_window_has_the_requested_size(qtbot, settings_path, cache):
                   "screen": screen.geometry().getRect() if screen else None,
                   "available": screen.availableGeometry().getRect() if screen else None,
                   "dpi": screen.logicalDotsPerInch() if screen else None,
-                  "ratio": screen.devicePixelRatio() if screen else None, "font": win.font().toString()}
-        assert (win.width(), win.height()) == (1000, 700), detail
-        assert before == win.sky.size(), detail
+                  "ratio": screen.devicePixelRatio() if screen else None, "font": win.font().toString(),
+                  "font_info": (QFontInfo(win.font()).family(), QFontInfo(win.font()).pixelSize()),
+                  "style": win.style().name(), "minimum": (win.minimumSizeHint().width(), win.minimumWidth()),
+                  "docks": {k: (d.isVisible(), d.width(), d.minimumSizeHint().width(),
+                                d.widget().minimumSizeHint().width() if d.widget() else None)
+                            for k, d in win.docks.items()},
+                  "central": win.centralWidget().minimumSizeHint().width() if win.centralWidget() else None,
+                  "toolbars": [(t.objectName(), t.width(), t.minimumSizeHint().width())
+                               for t in win.findChildren(QToolBar)]}
+        assert (win.width(), win.height()) == (1000, 700), json.dumps(detail, default=str)
+        assert before == win.sky.size(), json.dumps(detail, default=str)
     finally:
         win.confirm = lambda title, text: True
         win.close()

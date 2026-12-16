@@ -80,9 +80,10 @@ def test_t2_degrees_and_radians():
     assert any("numeri puri" in n for n in note)
 
 
-def test_t3_no_code_execution(tmp_path):
+def test_t3_no_code_execution(tmp_path, monkeypatch):
     marker = tmp_path / "eseguito"
-    target = marker.as_posix()  # su Windows «C:\Users…» dentro un testo Python sarebbe un errore di sintassi (65 P30)
+    monkeypatch.chdir(tmp_path)
+    target = marker.name  # percorso relativo: su Windows «C:» sarebbe letto come sessagesimale (65 P30)
     attempts = (f"__import__('os').system('touch {target}')", f"open('{target}', 'w')", "exec('1')",
                 "print(1)", "x + 1", "(1).real", "True + 1")
     for text in attempts:
