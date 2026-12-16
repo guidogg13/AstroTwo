@@ -354,7 +354,7 @@ MODEL_IDS = ["claude-opus", "claude-sonnet", "claude-haiku", "claude-3", "gpt-4o
 def test_t8_no_model_in_code():
     root = Path(pa.__file__).parent
     for path in root.rglob("*.py"):
-        text = path.read_text().lower()
+        text = path.read_text(encoding="utf-8").lower()
         for model in MODEL_IDS:
             assert model not in text, (path.name, model)
 

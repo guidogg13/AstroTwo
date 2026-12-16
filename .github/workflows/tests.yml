@@ -87,15 +87,17 @@ jobs:
         # $PYTEST_ARGS senza virgolette: vuoto (push, pull request) o parole separate scritte a mano nel dispatch
         run: uv run --frozen python -m pytest -q -p no:cacheprovider -ra --junitxml=pytest-${{ matrix.os }}.xml $PYTEST_ARGS
 
-      # D65-1 (sprint W3): su Linux anche con un Secret Service vero (GNOME Keyring in una sessione D-Bus, portachiavi
-      # nuovo e vuoto sbloccato senza password): la chiave finta va e torna, nessun file la contiene.
+      # D65-1 (sprint W3): su Linux anche con un Secret Service vero (GNOME Keyring in una sessione D-Bus): la chiave
+      # finta va e torna, nessun file la contiene. Il portachiavi «login» del runner, usa e getta, si crea sbloccandolo
+      # con una password a caso generata qui (mai scritta in un file né nel log; senza, Secret Service chiede una
+      # finestra di conferma: «Prompt dismissed»).
       - name: Chiavi API nel Secret Service (GNOME Keyring, Linux)
         if: runner.os == 'Linux' && (success() || failure())
         env:
           ASTROTWO_KEY_STORE_EXPECT: available
         run: |
           sudo apt-get install -y --no-install-recommends dbus dbus-x11 gnome-keyring
-          dbus-run-session -- bash -c 'printf "" | gnome-keyring-daemon --unlock --components=secrets >/dev/null && uv run --frozen python -m pytest -q -p no:cacheprovider -ra tests/test_keys_os_store.py'
+          dbus-run-session -- bash -c 'head -c 24 /dev/urandom | base64 | gnome-keyring-daemon --unlock --components=secrets >/dev/null && uv run --frozen python -m pytest -q -p no:cacheprovider -ra tests/test_keys_os_store.py'
 
       - name: Rapporto JUnit
         if: always()

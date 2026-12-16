@@ -12,6 +12,7 @@ import socket
 import threading
 import time
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import astropy.units as u
@@ -170,7 +171,7 @@ def test_t21_external_hub_send_and_receive(qtbot, window, peer, tmp_path):
     qtbot.waitUntil(lambda: len(by_type(peer, "table.load.votable")) == 2, timeout=5000)
     params = by_type(peer, "table.load.votable")[1]
     assert params["table-id"] != loaded["table-id"] and params["table-id"].startswith(f"astrotwo-{win.samp.launch}-{layer}-")
-    votable = parse_votable(urllib.parse.unquote(urllib.parse.urlsplit(params["url"]).path))
+    votable = parse_votable(urllib.request.url2pathname(urllib.parse.urlsplit(params["url"]).path))
     got = votable.get_first_table()
     for name in data.table.colnames:
         field = got.get_field_by_id_or_name(name)
@@ -648,7 +649,7 @@ def test_b2_crossmatch_catalog_via_samp(qtbot, window, peer, tmp_path):
     assert sent.result.status == "ok" and sent.result.values["layer"] == new
     qtbot.waitUntil(lambda: bool(by_type(peer, "table.load.votable")), timeout=5000)
     params = by_type(peer, "table.load.votable")[-1]
-    votable = parse_votable(urllib.parse.unquote(urllib.parse.urlsplit(params["url"]).path))
+    votable = parse_votable(urllib.request.url2pathname(urllib.parse.urlsplit(params["url"]).path))
     got = votable.get_first_table()
     assert "xmatch_sep" in [f.name for f in got.fields]
     assert next(f for f in got.fields if f.name == "xmatch_sep").unit == u.arcsec

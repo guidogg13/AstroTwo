@@ -65,7 +65,7 @@ class StreamingService:
                             time.sleep(wait)
                         self.wfile.write(chunk.encode() if isinstance(chunk, str) else chunk)
                         self.wfile.flush()
-                except (BrokenPipeError, ConnectionResetError):
+                except ConnectionError:  # BrokenPipe, ConnectionReset; su Windows ConnectionAborted (WinError 10053)
                     service.closed_early.set()
 
             def do_GET(self):

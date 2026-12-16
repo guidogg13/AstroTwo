@@ -810,3 +810,25 @@ def test_opengl_fallback_declared(qtbot, window, monkeypatch):
     win._opengl_software("llvmpipe (LLVM 15.0.7, 256 bits)")
     assert win.messages.messages[-1][1] == "GL_SOFTWARE" and "llvmpipe" in win.messages.messages[-1][2]
     assert "llvmpipe" in win.status.currentMessage()
+
+
+def test_test_window_has_the_requested_size(qtbot, settings_path, cache):
+    """Presupposto dei test dell'interfaccia (65, sprint W3): la finestra di prova ha subito 1000 × 700 e il cielo non
+    cambia misura dopo la prima vista; il messaggio riporta le misure vere (schermo di ``offscreen``) se non è così."""
+    win = make_window(qtbot, settings_path, cache)
+    try:
+        qtbot.waitExposed(win)
+        screen = win.screen()
+        before = win.sky.size()
+        qtbot.wait(400)
+        detail = {"window": (win.width(), win.height()), "sky_before": (before.width(), before.height()),
+                  "sky_after": (win.sky.width(), win.sky.height()),
+                  "screen": screen.geometry().getRect() if screen else None,
+                  "available": screen.availableGeometry().getRect() if screen else None,
+                  "dpi": screen.logicalDotsPerInch() if screen else None,
+                  "ratio": screen.devicePixelRatio() if screen else None, "font": win.font().toString()}
+        assert (win.width(), win.height()) == (1000, 700), detail
+        assert before == win.sky.size(), detail
+    finally:
+        win.confirm = lambda title, text: True
+        win.close()
