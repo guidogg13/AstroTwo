@@ -387,3 +387,14 @@ def test_t11_orphan_threshold_configurable(tmp_path, monkeypatch):
     assert not any(p.exists() for p in old)
     with pytest.raises(ValueError):
         SharedCache(tmp_path / "other", orphan_min_age=0)
+
+
+def test_sqlite_lock_timeout_per_system():
+    """D65-16 (sprint W3): attesa del lucchetto 30 s solo su Windows, 5 s (il default di sqlite3) altrove."""
+    import importlib
+    import os
+
+    import astrotwo.core.cache as cache_module
+
+    assert cache_module.SQLITE_LOCK_TIMEOUT == (30.0 if os.name == "nt" else 5.0)
+    assert importlib.import_module("astrotwo.core.cache") is cache_module

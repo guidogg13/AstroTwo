@@ -261,22 +261,73 @@ def app_components() -> tuple[Component, ...]:
     )
 
 
-#: Componenti dei pacchetti di Windows e Linux che non sono negli avvisi raccolti per macOS (scripts/licenses/qt/
-#: README.md: criterio di macOS, che esclude xcb, wintab, D3D12MemoryAllocator, zlib) né in un pacchetto Python, più
-#: il runtime dell'AppImage. D65-7: **testi integrali da aggiungere prima del rilascio 1.1** (sprint W3); qui l'elenco.
-QT_PLATFORM_EXTRAS: dict[str, tuple[str, ...]] = {
-    "Windows": (
-        "zlib (inclusa in Qt6Core.dll sulle ruote di Windows; licenza Zlib)",
-        "D3D12MemoryAllocator e wintab (qtbase, plugin qwindows; licenza MIT)",
-        "Mesa llvmpipe in opengl32sw.dll (OpenGL software di D65-8; Mesa MIT, LLVM Apache-2.0 WITH LLVM-exception)",
-    ),
-    "Linux": (
-        "xcb, xcb-util e xkbcommon (plugin libqxcb e QtGui; licenze MIT/X11)",
-        "ICU (librerie libicu* incluse nella ruota di PySide6; licenza Unicode-3.0)",
-        "runtime statico dell'AppImage (AppImage/type2-runtime 20251108, MIT; include squashfuse, libfuse, zstd e "
-        "zlib con le loro licenze), solo nell'AppImage",
-    ),
+#: Python dei pacchetti di Windows e Linux (65 §3.11, sprint W3): python-build-standalone 3.12.16+20261026 installato
+#: da uv sul runner (``UV_PYTHON=3.12.16``, ``UV_PYTHON_PREFERENCE=only-managed`` nei workflow). Testi: quelli del .app
+#: più le librerie che ``PYTHON.json`` del rilascio dichiara per quel sistema (``license_paths``) e zlib (in
+#: ``python312.dll`` su Windows); su Linux le estensioni sono dentro ``libpython`` e portano anche ncurses, libedit,
+#: Berkeley DB, Tcl e le librerie X11 di ``_tkinter``. Provenienza e SHA-256 in scripts/licenses/python/README.md.
+PACKAGE_PYTHON = ("3.12.16", "20261026")
+PACKAGE_PYTHON_LICENSES: dict[str, tuple[str, ...]] = {
+    "Windows": _PYTHON_LICENSES + ("LICENSE.zlib.txt",),
+    "Linux": _PYTHON_LICENSES + ("LICENSE.zlib.txt", "LICENSE.zlib-ng.txt", "LICENSE.ncurses.txt",
+                                 "LICENSE.libedit.txt", "LICENSE.bdb.txt", "LICENSE.tcl.txt", "LICENSE.libX11.txt",
+                                 "LICENSE.libXau.txt", "LICENSE.libxcb.txt"),
 }
+
+#: Componenti di qtbase 6.11.3 che il file di macOS esclude perché di altre piattaforme (scripts/licenses/qt/README.md)
+#: e che entrano nei pacchetti di Windows o di Linux: testi integrali in QT_PLATFORM_NOTICES_<sistema>.txt (D65-7).
+QT_PLATFORM_NOTICES = {system: f"QT_PLATFORM_NOTICES_{system}.txt" for system in ("Windows", "Linux")}
+
+
+def _platform_components(system: str) -> tuple[Component, ...]:
+    """Componenti non Python che entrano solo nel pacchetto di quel sistema (65 §3.11, sprint W3)."""
+    if system == "Windows":
+        folder = _LICENSES_DIR / "windows"
+        return (
+            Component(
+                name="Mesa llvmpipe (opengl32sw.dll, OpenGL software)",
+                version="Mesa 11.2.2, LLVM 3.6.2",
+                license="MIT (Mesa); University of Illinois/NCSA Open Source License (LLVM 3.6.2)",
+                source=("opengl32sw.dll della ruota di PySide6 6.11.3 (ripiego software di D65-8), incluso senza "
+                        "modifiche; versioni lette dalla DLL; testi da docs/license.html di mesa-11.2.2.tar.xz "
+                        "(SHA-256 40e148812388ec7c6d7b6657d5a16e2e8dabba8b97ddfceea5197947647bdfb4) e da LICENSE.TXT di "
+                        "llvm-3.6.2.src.tar.xz (SHA-256 f60dc158bfda6822de167e87275848969f0558b3134892ff54fced87e4667b94)"
+                        "; scripts/licenses/windows/"),
+                license_text=_texts(folder, ("MESA-11.2.2-license.txt", "LLVM-3.6.2-LICENSE.TXT")),
+            ),
+            Component(
+                name="Runtime di Microsoft Visual C++ (vcruntime140, msvcp140) e Universal CRT",
+                version="dalle ruote di Python e di PySide6",
+                license="Microsoft Software License Terms, codice ridistribuibile (Distributable Code)",
+                source=("DLL di Microsoft incluse senza modifiche dal Python di python-build-standalone e dalla ruota "
+                        "di PySide6 (elenco nell'inventario delle librerie native in fondo); su Windows 10 e 11 la "
+                        "Universal CRT fa già parte del sistema"),
+                license_text=(
+                    "Questi file sono il runtime di Microsoft Visual C++ e la Universal CRT, ridistribuibili come "
+                    "\"Distributable Code\" secondo le condizioni di licenza di Microsoft Visual Studio "
+                    "(https://visualstudio.microsoft.com/license-terms/) e della Universal CRT "
+                    "(https://learn.microsoft.com/cpp/windows/universal-crt-deployment). Sono inclusi senza modifiche, "
+                    "come fanno il Python ufficiale e le ruote di PySide6; nessun altro uso è concesso da AstroTwo. "
+                    "Il testo delle condizioni di Microsoft non è riprodotto qui (D65-15)."),
+            ),
+        )
+    folder = _LICENSES_DIR / "appimage"
+    return (
+        Component(
+            name="Runtime statico dell'AppImage (solo nell'AppImage)",
+            version="type2-runtime 20251108",
+            license="MIT; musl MIT; libfuse 3.15.0 LGPL-2.1; squashfuse BSD-2-Clause; zstd BSD-3-Clause; zlib Zlib",
+            source=("https://github.com/AppImage/type2-runtime/releases/tag/20251108 (commit "
+                    "dd6cebedcbddde9c82f89b011e8e1d40b6e43868), fissato per SHA-256 nel workflow build-windows-linux; "
+                    "componenti statiche dal suo LICENSE e da scripts/common/install-dependencies.sh (libfuse "
+                    "3.15.0 con patch, squashfuse 0.5.2, musl e zstd di Alpine Linux 3.21.0); testi in "
+                    "scripts/licenses/appimage/ (sorgenti in SOURCES.txt)"),
+            license_text=_texts(folder, ("type2-runtime-LICENSE.txt", "musl-COPYRIGHT.txt", "libfuse-3.15.0-LGPL2.txt",
+                                         "squashfuse-0.5.2-LICENSE.txt", "zstd-LICENSE.txt"))
+            + "\n\n--- zlib ---\n\n" + (_LICENSES_DIR / "python" / "LICENSE.zlib.txt").read_text(encoding="utf-8"),
+        ),
+    )
+
 
 #: Nome del sistema → (descrizione del pacchetto, eseguibile, triplo di python-build-standalone).
 PACKAGES = {
@@ -285,25 +336,33 @@ PACKAGES = {
 }
 
 
-def package_components(system: str) -> tuple[Component, ...]:
+def package_components(system: str, python_version: str | None = None) -> tuple[Component, ...]:
     """Componenti che entrano solo nel pacchetto di Windows o di Linux (D65-7): come :func:`app_components` del .dmg,
-    con il Python e l'eseguibile di quel sistema e l'elenco delle componenti di Qt ancora da completare."""
+    con il Python e l'eseguibile di quel sistema, gli avvisi di Qt di quella piattaforma e le componenti in più
+    (:func:`_platform_components`). Il Python deve essere quello dei testi (``PACKAGE_PYTHON``): un altro Python
+    (es. quello del runner) fa fallire la generazione, mai un file con i testi sbagliati."""
     import platform
 
+    python_version = platform.python_version() if python_version is None else python_version
+    if python_version != PACKAGE_PYTHON[0]:
+        raise ValueError(f"Python {python_version}: i testi dei pacchetti sono per python-build-standalone "
+                         f"{PACKAGE_PYTHON[0]}+{PACKAGE_PYTHON[1]} (UV_PYTHON nei workflow)")
     description, executable, triple = PACKAGES[system]
-    extras = "\n".join(f"- {item}" for item in QT_PLATFORM_EXTRAS[system])
     qt_notices = (_LICENSES_DIR / "qt" / "QT_THIRD_PARTY_NOTICES.txt").read_text(encoding="utf-8")
+    platform_notices = (_LICENSES_DIR / "qt" / QT_PLATFORM_NOTICES[system]).read_text(encoding="utf-8")
     return (
         Component(
             name="Python (CPython, python-build-standalone)",
-            version=platform.python_version(),
+            version=f"{PACKAGE_PYTHON[0]}+{PACKAGE_PYTHON[1]}",
             license="PSF-2.0; OpenSSL Apache-2.0; SQLite pubblico dominio; libffi, expat MIT; XZ 0BSD; bzip2; "
-                    "mpdecimal BSD-2-Clause; libuuid BSD-3-Clause",
-            source=(f"interprete del {description}: Python {platform.python_version()} di python-build-standalone "
-                    f"({triple}) installato da uv 0.13.7 sul runner di GitHub Actions (workflow "
-                    "build-windows-linux.yml); testi in scripts/licenses/python/ (elenco delle librerie incluse da "
-                    "ricontrollare per questo sistema nel W3)"),
-            license_text=_texts(_LICENSES_DIR / "python", _PYTHON_LICENSES),
+                    "mpdecimal BSD-2-Clause; libuuid BSD-3-Clause; zlib Zlib" + (
+                        "; zlib-ng Zlib; ncurses X11; libedit BSD-3-Clause; Berkeley DB Sleepycat; Tcl/Tk TCL; "
+                        "libX11, libXau, libxcb X11/MIT" if system == "Linux" else ""),
+            source=(f"interprete del {description}: archivio cpython-{PACKAGE_PYTHON[0]}+{PACKAGE_PYTHON[1]}-{triple} "
+                    f"di https://github.com/astral-sh/python-build-standalone/releases/tag/{PACKAGE_PYTHON[1]}, "
+                    "installato da uv 0.13.7 sul runner di GitHub Actions (workflow build-windows-linux.yml); testi "
+                    "in scripts/licenses/python/ (provenienza e SHA-256 nel README.md di quella cartella)"),
+            license_text=_texts(_LICENSES_DIR / "python", PACKAGE_PYTHON_LICENSES[system]),
         ),
         Component(
             name="Qt 6.11.3, componenti di terze parti (qtbase, qtsvg)",
@@ -311,9 +370,9 @@ def package_components(system: str) -> tuple[Component, ...]:
             license="licenze delle singole componenti, elencate sotto (Licenses Used in Qt)",
             source=("qt_attribution.json e LICENSES/ dei sorgenti ufficiali qtbase e qtsvg 6.11.3 "
                     "(https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/); criterio e SHA-256 in "
-                    "scripts/licenses/qt/README.md"),
-            license_text=(f"Componenti del pacchetto per {system} non ancora coperte dai testi sotto (D65-7, testi "
-                          f"integrali da aggiungere prima del rilascio 1.1):\n{extras}\n\n{qt_notices}"),
+                    f"scripts/licenses/qt/README.md; in più le componenti solo {system} "
+                    f"(scripts/licenses/qt/{QT_PLATFORM_NOTICES[system]})"),
+            license_text=f"{qt_notices.rstrip()}\n\n{platform_notices}",
         ),
         Component(
             name="Bootloader e hook di esecuzione di PyInstaller",
@@ -323,7 +382,7 @@ def package_components(system: str) -> tuple[Component, ...]:
                     "pyinstaller-hooks-contrib (gruppo build); lo strumento PyInstaller non si distribuisce"),
             license_text=_pyinstaller_texts(),
         ),
-    )
+    ) + _platform_components(system)
 
 
 #: Dati di terze parti inclusi solo per i test (tests/core/data/README.md), con le condizioni d'uso delle fonti.

@@ -11,6 +11,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pytest
 from packaging.version import Version
 
 import astrotwo
@@ -100,3 +101,18 @@ def test_self_check_entry_point_prints_json(qapp, capsys, monkeypatch):
                                                                            "checks": []})
     assert app_bundle.main(["--self-check"]) == 0
     assert '"keychain": false' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("system", ["Windows", "Linux"])
+def test_sources_text_of_the_packages(system):
+    """SOURCES.txt dei pacchetti di Windows e Linux (65 §3.11, sprint W3): niente .dmg né AstroTwo.app, fonti esatte di
+    PySide6, Qt e delle componenti in più del sistema; il testo di macOS non cambia."""
+    info = {"version": "1.1.0", "build": 1, "commit": "abc", "dirty": False}
+    text = app_bundle.sources_text({**info, "system": system})
+    assert ".dmg" not in text and "AstroTwo.app" not in text and "codesign" not in text
+    assert app_bundle.PYSIDE_SOURCE[1] in text and all(digest in text for _, digest in app_bundle.QT_SOURCES)
+    for title, urls in app_bundle.PACKAGE_EXTRA_SOURCES[system]:
+        assert title in text and all(url in text for url, _ in urls)
+    assert ("launchpad.net/ubuntu/+source" in text) == (system == "Linux")
+    assert app_bundle.sources_text({**info, "system": "Darwin"}) == app_bundle.sources_text(info)
+    assert "next to the disk image (.dmg)" in app_bundle.sources_text(info)

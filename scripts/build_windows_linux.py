@@ -16,7 +16,7 @@ i pacchetti: Windows ``AstroTwo-<versione>-windows-x86_64.zip`` (D65-3); Linux `
 **sui pacchetti** (estratti in una cartella nuova, come li riceve l'utente): W1 contenuto e licenze, W2
 ``opengl32sw.dll`` su Windows (D65-8), W3 autocontrollo ``--self-check``, W4 prova di fumo ``--smoke-profile`` con le
 risposte registrate (come V10 del ``.dmg``: Qt ``offscreen``, senza rete), W5 nessuna traccia del controllo con le
-mani (D65-12). Rapporto in
+mani (D65-12), W6 ogni libreria nativa nell'inventario delle licenze (D65-7). Rapporto in
 ``dist/build-report-<sistema>.json``. I messaggi sono in italiano: strumento di sviluppo, fuori dal catalogo.
 """
 
@@ -67,7 +67,8 @@ QT_PLUGINS_KEEP: dict[str, dict[str, frozenset[str]]] = {
     "Linux": {
         "platforms": frozenset({"libqxcb.so", "libqoffscreen.so", "libqwayland.so", "libqwayland-egl.so",
                                 "libqwayland-generic.so"}),
-        "platformthemes": frozenset({"libqxdgdesktopportal.so", "libqgtk3.so"}),
+        # D65-14 (decisa dal proprietario il 2026-12-16): niente libqgtk3, che porta tutta la pila GTK3 (LGPL)
+        "platformthemes": frozenset({"libqxdgdesktopportal.so"}),
         "xcbglintegrations": frozenset({"libqxcb-glx-integration.so", "libqxcb-egl-integration.so"}),
         "wayland-graphics-integration-client": frozenset({"libqt-plugin-wayland-egl.so"}),
         "wayland-shell-integration": frozenset({"libxdg-shell.so"}),
@@ -76,6 +77,11 @@ QT_PLUGINS_KEEP: dict[str, dict[str, frozenset[str]]] = {
         "iconengines": frozenset({"libqsvgicon.so"}),
     },
 }
+
+#: Librerie di Ubuntu mai nel pacchetto Linux (D65-14, decisa dal proprietario il 2026-12-16): il runtime di C++ e di
+#: GCC si prende dal sistema, sempre uguale o più nuovo di quello di Ubuntu 22.04 (glibc ≥ 2.35 richiesta), così il
+#: Mesa del sistema trova la sua libstdc++.
+LINUX_EXCLUDED_LIBS = frozenset({"libstdc++.so.6", "libgcc_s.so.1"})
 
 #: Moduli di ``keyring`` e delle loro librerie da includere per sistema (31, D65-1): PyInstaller non li vede, perché
 #: il 31 li importa per nome.
@@ -181,6 +187,40 @@ def keep_entry(dest: str, system: str) -> bool:
     return True
 
 
+def elf_needed(path: str) -> list[str]:
+    """Librerie ``NEEDED`` di un file ELF (``readelf -d``, binutils del runner)."""
+    import re
+
+    out = subprocess.run(["readelf", "-d", str(path)], capture_output=True, text=True, check=False).stdout
+    return re.findall(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", out)
+
+
+def prune_linux_binaries(binaries, base_prefix: str | None = None, needed=elf_needed) -> list:
+    """Binari del pacchetto Linux dopo il filtro dei plugin (D65-14): tolte ``LINUX_EXCLUDED_LIBS`` e le librerie di
+    sistema (nella radice di ``_internal``, né del Python né di una ruota) che nessun file rimasto chiede più tra le sue
+    ``NEEDED`` (es. la pila GTK3 di ``libqgtk3``, tolto). ``binaries``: voci ``(destinazione, sorgente, tipo)``."""
+    base = Path(sys.base_prefix if base_prefix is None else base_prefix).resolve()
+
+    def system_library(dest: str, src: str) -> bool:
+        source = Path(src).resolve()
+        return "/" not in dest.replace("\\", "/") and not source.is_relative_to(base) and "site-packages" not in source.parts
+
+    entries = [e for e in binaries if Path(e[0]).name not in LINUX_EXCLUDED_LIBS]
+    candidates = {Path(e[0]).name: e for e in entries if system_library(e[0], e[1])}
+    queue = [e[1] for e in entries if not system_library(e[0], e[1])]
+    keep, seen = set(), set()
+    while queue:
+        source = queue.pop()
+        if source in seen:
+            continue
+        seen.add(source)
+        for name in needed(source):
+            if name in candidates and name not in keep:
+                keep.add(name)
+                queue.append(candidates[name][1])
+    return [e for e in entries if not system_library(e[0], e[1]) or Path(e[0]).name in keep]
+
+
 def package_name(version: str, tag: str, suffix: str) -> str:
     return f"{APP_NAME}-{version}-{tag}-x86_64{suffix}"
 
@@ -211,7 +251,7 @@ def stage_files(info: dict, system: str) -> Path:
         shutil.copy2(ROOT / name, stage / "licenses" / name)
     run([sys.executable, ROOT / "scripts" / "third_party_licenses.py", "--package",
          stage / "licenses" / "THIRD_PARTY_LICENSES"])
-    (stage / "licenses" / "SOURCES.txt").write_bytes(sources_text(info).encode("utf-8"))
+    (stage / "licenses" / "SOURCES.txt").write_bytes(sources_text(info, system).encode("utf-8"))
     (stage / BUILD_INFO_NAME).write_bytes((json.dumps(info, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
     return stage
 
@@ -273,6 +313,8 @@ a = Analysis(
     noarchive=False,
 )
 a.binaries = [e for e in a.binaries if bwl.keep_entry(e[0], {system!r})]
+if {system!r} == "Linux":
+    a.binaries = bwl.prune_linux_binaries(a.binaries)  # D65-14
 a.datas = [e for e in a.datas if bwl.keep_entry(e[0], {system!r})]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name={APP_NAME!r}, console=False,
@@ -475,6 +517,164 @@ def check_no_hands(folder: Path, executable: Path) -> Check:
     return Check("W5_no_hands", "failed" if found else "ok", found or "nessun file né modulo del controllo con le mani")
 
 
+# --------------------------------------------------------------------------
+# Inventario delle librerie native e loro licenze (D65-7 completata, sprint W3; controllo W6)
+# --------------------------------------------------------------------------
+
+#: Titolo della sezione aggiunta a THIRD_PARTY_LICENSES del pacchetto dopo PyInstaller: ogni libreria nativa del
+#: pacchetto con la sua origine; W6 la confronta con i file veri del pacchetto scompattato.
+NATIVE_SECTION = "Librerie native del pacchetto (inventario della costruzione)"
+#: Cartelle delle librerie di sistema di Ubuntu (usrmerge: /lib → /usr/lib), nell'ordine di ricerca.
+LINUX_LIBRARY_DIRS = ("/usr/lib/x86_64-linux-gnu", "/lib/x86_64-linux-gnu", "/usr/lib", "/lib")
+#: DLL di Microsoft (runtime di Visual C++ e Universal CRT): componente «Runtime di Microsoft» del file delle licenze.
+MICROSOFT_RUNTIME = ("vcruntime140", "msvcp140", "concrt140", "ucrtbase", "api-ms-win-")
+
+
+def is_native(path: Path, system: str) -> bool:
+    name = path.name.lower()
+    if system == "Windows":
+        return name.endswith((".dll", ".pyd"))
+    return name.endswith(".so") or ".so." in name
+
+
+def native_files(folder: Path, system: str) -> list[str]:
+    """Librerie native del pacchetto (file veri, non collegamenti simbolici), come percorsi POSIX relativi a ``folder``."""
+    return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*")
+                  if p.is_file() and not p.is_symlink() and is_native(p, system))
+
+
+def _wheel_files() -> tuple[dict[str, str], dict[str, set[str]]]:
+    """(percorso nel site-packages → pacchetto, nome del file → pacchetti) per tutte le distribuzioni installate."""
+    import importlib.metadata as md
+
+    by_path, by_name = {}, {}
+    for distribution in md.distributions():
+        name = distribution.metadata["Name"]
+        for file in distribution.files or []:
+            text = str(file).replace("\\", "/")
+            by_path[text] = name
+            by_name.setdefault(text.rsplit("/", 1)[-1], set()).add(name)
+    return by_path, by_name
+
+
+def _python_files() -> set[str]:
+    """Nomi dei file del Python di base (python-build-standalone): DLL, estensioni, ``libpython``."""
+    base = Path(sys.base_prefix)
+    return {p.name for p in base.rglob("*") if p.is_file() and not p.is_symlink()}
+
+
+def _dpkg(path: str) -> dict | None:
+    """Pacchetto di Ubuntu che contiene ``path``: nome, versione, sorgente e file ``copyright``; ``None`` se nessuno."""
+    found = run(["dpkg", "-S", path], check=False)
+    if found.returncode != 0:
+        return None
+    package = found.stdout.split(":", 1)[0].strip()
+    query = run(["dpkg-query", "-W", "-f", "${Package}\t${Version}\t${source:Package}\t${source:Version}",
+                 package], check=False)
+    if query.returncode != 0:
+        return None
+    name, version, source, source_version = query.stdout.split("\t")
+    copyright_file = Path("/usr/share/doc") / name.split(":")[0] / "copyright"
+    if not copyright_file.is_file():
+        return None
+    return {"package": name, "version": version, "source": source, "source_version": source_version,
+            "copyright": copyright_file.read_text(encoding="utf-8", errors="replace")}
+
+
+def classify_native(relative: str, system: str, runtime: set[str], wheel_by_path: dict[str, str],
+                    wheel_by_name: dict[str, set[str]], python_names: set[str], dpkg=_dpkg) -> dict:
+    """Origine di una libreria del pacchetto: ``wheel`` (con il pacchetto Python), ``python``, ``microsoft``,
+    ``system`` (Ubuntu, con il pacchetto e il ``copyright``) oppure ``unknown`` (W6 fallisce)."""
+    inner = relative.split("/", 1)[1] if relative.startswith("_internal/") else relative
+    name = inner.rsplit("/", 1)[-1]
+    if system == "Windows" and name.lower().startswith(MICROSOFT_RUNTIME):
+        return {"file": relative, "origin": "microsoft"}
+    owner = wheel_by_path.get(inner)
+    owners = {owner} if owner else wheel_by_name.get(name, set())
+    if len(owners) == 1:
+        owner = next(iter(owners))
+        from packaging.utils import canonicalize_name
+
+        if canonicalize_name(owner) in runtime:
+            return {"file": relative, "origin": "wheel", "package": owner}
+        return {"file": relative, "origin": "unknown", "reason": f"pacchetto {owner} fuori dalle dipendenze"}
+    if name in python_names:
+        return {"file": relative, "origin": "python"}
+    if system == "Linux":
+        for folder in LINUX_LIBRARY_DIRS:
+            if Path(folder, name).exists():
+                info = dpkg(f"{folder}/{name}")
+                if info is not None:
+                    return {"file": relative, "origin": "system", **info}
+    return {"file": relative, "origin": "unknown", "reason": "origine non trovata"}
+
+
+def native_inventory(folder: Path, system: str) -> list[dict]:
+    """Inventario delle librerie native del pacchetto costruito (cartella onedir di PyInstaller)."""
+    from packaging.utils import canonicalize_name
+
+    runtime = {canonicalize_name(n) for n in build_app_distributions()}
+    by_path, by_name = _wheel_files()
+    python_names = _python_files()
+    return [classify_native(r, system, runtime, by_path, by_name, python_names) for r in native_files(folder, system)]
+
+
+def native_section(inventory: list[dict]) -> str:
+    """Sezione di THIRD_PARTY_LICENSES con l'inventario; per le librerie di Ubuntu il file ``copyright`` integrale."""
+    origin_text = {"wheel": "ruota Python {package} (licenza nella voce del pacchetto, sopra)",
+                   "python": "Python (voce «Python (CPython, python-build-standalone)», sopra)",
+                   "microsoft": "runtime di Microsoft (voce «Runtime di Microsoft Visual C++», sopra)",
+                   "system": "Ubuntu 22.04: pacchetto {package} {version} (sorgente {source} {source_version}, sotto)"}
+    lines = ["", "", NATIVE_SECTION, "=" * len(NATIVE_SECTION), "",
+             f"{len(inventory)} file. Ognuno con la sua origine; le librerie di sistema di Ubuntu sono incluse senza "
+             "modifiche, come file separati sostituibili, con il file copyright del loro pacchetto e la versione "
+             "esatta del sorgente (https://launchpad.net/ubuntu/+source/<sorgente>/<versione>).", ""]
+    lines += [f"{item['file']}  {origin_text[item['origin']].format(**item)}" for item in inventory]
+    packages: dict[str, dict] = {}
+    for item in inventory:
+        if item["origin"] == "system":
+            packages.setdefault(item["package"], {**item, "files": []})["files"].append(item["file"])
+    for name in sorted(packages):
+        item = packages[name]
+        lines += ["", "-" * 78, f"{name} {item['version']} (Ubuntu 22.04)", "-" * 78,
+                  f"Sorgente: {item['source']} {item['source_version']}, "
+                  f"https://launchpad.net/ubuntu/+source/{item['source']}/{item['source_version']}",
+                  "File: " + ", ".join(item["files"]), "", item["copyright"].rstrip()]
+    return "\n".join(lines) + "\n"
+
+
+def add_native_licenses(folder: Path, system: str) -> list[dict]:
+    """Aggiunge l'inventario a ``_internal/licenses/THIRD_PARTY_LICENSES``; ``BuildError`` se una libreria non ha
+    un'origine nota (D65-7: il file delle licenze non può essere incompleto)."""
+    inventory = native_inventory(folder, system)
+    unknown = [item for item in inventory if item["origin"] == "unknown"]
+    if unknown:
+        raise BuildError("librerie native senza origine né licenza nota: " + json.dumps(unknown, ensure_ascii=False))
+    target = folder / "_internal" / "licenses" / "THIRD_PARTY_LICENSES"
+    text = target.read_text(encoding="utf-8")
+    target.write_bytes((text.rstrip("\n") + "\n" + native_section(inventory)).encode("utf-8"))
+    return inventory
+
+
+def listed_natives(licenses_text: str) -> set[str]:
+    """Percorsi dell'inventario scritto in THIRD_PARTY_LICENSES (righe ``<percorso>  <origine>`` della sezione)."""
+    if NATIVE_SECTION not in licenses_text:
+        return set()
+    body = licenses_text.split(NATIVE_SECTION, 1)[1].split("\n" + "-" * 78, 1)[0]
+    return {line.split("  ", 1)[0] for line in body.splitlines() if "  " in line and not line.startswith(" ")}
+
+
+def check_native_licenses(folder: Path, system: str) -> Check:
+    """W6 — ogni libreria nativa del pacchetto scompattato è nell'inventario di THIRD_PARTY_LICENSES, e viceversa."""
+    path = folder / "_internal" / "licenses" / "THIRD_PARTY_LICENSES"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    actual, listed = set(native_files(folder, system)), listed_natives(text)
+    missing, extra = sorted(actual - listed), sorted(listed - actual)
+    ok = bool(actual) and not missing and not extra
+    return Check("W6_native_licenses", "ok" if ok else "failed",
+                 f"{len(actual)} librerie con licenza" if ok else {"senza voce": missing, "voce senza file": extra})
+
+
 def extract_appimage(appimage: Path, into: Path) -> Path:
     """Contenuto dell'AppImage (``--appimage-extract``, senza FUSE): restituisce la cartella onedir dentro l'AppDir."""
     run([appimage, "--appimage-extract"], cwd=into, env={**os.environ, "APPIMAGE_EXTRACT_AND_RUN": "1"}, timeout=600)
@@ -498,7 +698,7 @@ def check_package(package: Path, system: str) -> list[Check]:
         folder = extract(package, Path(tmp))
         executable = folder / (f"{APP_NAME}.exe" if system == "Windows" else APP_NAME)
         checks = [check_contents(folder, system), check_opengl32sw(folder, system), check_no_hands(folder, executable),
-                  check_self(executable), check_smoke_profile(executable)]
+                  check_native_licenses(folder, system), check_self(executable), check_smoke_profile(executable)]
     for check in checks:
         check.name = f"{check.name} ({package.name})"
     return checks
@@ -508,7 +708,7 @@ def check_appimage(appimage: Path) -> list[Check]:
     """W5 sul contenuto estratto, W3 e W4 lanciando l'AppImage stessa (``APPIMAGE_EXTRACT_AND_RUN``: niente FUSE)."""
     with tempfile.TemporaryDirectory(prefix="astrotwo-appimage-") as tmp:
         folder = extract_appimage(appimage, Path(tmp))
-        checks = [check_no_hands(folder, folder / APP_NAME)]
+        checks = [check_no_hands(folder, folder / APP_NAME), check_native_licenses(folder, "Linux")]
     for function in (check_self, check_smoke_profile):
         checks.append(function(appimage, {"APPIMAGE_EXTRACT_AND_RUN": "1"}))
     for check in checks:
@@ -548,6 +748,9 @@ def build(args: argparse.Namespace) -> int:
     spec.write_bytes(spec_text(entry=entry, stage=stage, icon=icon, system=system).encode("utf-8"))
     folder = run_pyinstaller(spec)
     report.steps.append({"pyinstaller": str(folder.relative_to(ROOT))})
+    inventory = add_native_licenses(folder, system)
+    report.steps.append({"native_libraries": {origin: sum(1 for i in inventory if i["origin"] == origin)
+                                              for origin in sorted({i["origin"] for i in inventory})}})
     packages = []
     if system == "Windows":
         packages.append(make_zip(folder, DIST / package_name(info["version"], tag, ".zip")))

@@ -117,11 +117,38 @@ def read_license(name: str, folder: Path | None = None) -> tuple[str | None, Res
                                    {"file": name, "path": str(path)})
 
 
-def sources_text(info: Mapping | None) -> str:
+#: Sorgenti delle componenti dei pacchetti di Windows e Linux che non sono nel .dmg (65 §3.11, sprint W3; SHA-256
+#: verificate il 2026-12-16): Mesa e LLVM di ``opengl32sw.dll`` (Windows), runtime statico dell'AppImage (Linux).
+PACKAGE_EXTRA_SOURCES = {
+    "Windows": (
+        ("Mesa 11.2.2 and LLVM 3.6.2 (opengl32sw.dll of the PySide6 wheel: software OpenGL, MIT and NCSA licences)",
+         (("https://mesa.freedesktop.org/archive/older-versions/11.x/11.2.2/mesa-11.2.2.tar.xz",
+           "40e148812388ec7c6d7b6657d5a16e2e8dabba8b97ddfceea5197947647bdfb4"),
+          ("https://releases.llvm.org/3.6.2/llvm-3.6.2.src.tar.xz",
+           "f60dc158bfda6822de167e87275848969f0558b3134892ff54fced87e4667b94"))),
+    ),
+    "Linux": (
+        ("AppImage runtime (type2-runtime 20251108, commit dd6cebedcbddde9c82f89b011e8e1d40b6e43868; only in the "
+         "AppImage). It links statically libfuse 3.15.0 (LGPL-2.1, patched with patches/libfuse/mount.c.diff of the "
+         "same tag), squashfuse 0.5.2, musl libc, zstd and zlib of Alpine Linux 3.21.0",
+         (("https://github.com/AppImage/type2-runtime/archive/refs/tags/20251108.tar.gz", None),
+          ("https://github.com/libfuse/libfuse/releases/download/fuse-3.15.0/fuse-3.15.0.tar.xz",
+           "70589cfd5e1cff7ccd6ac91c86c01be340b227285c5e200baa284e401eea2ca0"),
+          ("https://github.com/vasi/squashfuse/archive/0.5.2.tar.gz", None))),
+    ),
+}
+
+
+def sources_text(info: Mapping | None, system: str | None = None) -> str:
     """Testo di ``SOURCES.txt`` (inglese, come i testi di licenza; 60 §3.7 punto 3).
 
-    ``info``: ``BUILD_INFO.json`` della costruzione; ``None`` nello sviluppo (nessun commit dichiarato).
+    ``info``: ``BUILD_INFO.json`` della costruzione; ``None`` nello sviluppo (nessun commit dichiarato). ``system``
+    (di default ``info["system"]``, altrimenti macOS): ``Windows`` o ``Linux`` = il file dei pacchetti di quel sistema
+    (65 §3.11, sprint W3); su macOS il testo è quello del .dmg, invariato.
     """
+    system = (info or {}).get("system", "Darwin") if system is None else system
+    if system in PACKAGE_EXTRA_SOURCES:
+        return _package_sources_text(info, system)
     version = (info or {}).get("version", astrotwo.__version__)
     if info:
         build = f"build {info.get('build')}, commit {info.get('commit')}" + (
@@ -160,6 +187,78 @@ The Qt libraries are the files in AstroTwo.app/Contents/Frameworks/PySide6/Qt/li
 in AstroTwo.app/Contents/Frameworks/PySide6/Qt/plugins/. Replace them with a compatible build (same Qt minor
 version, binary compatible with PySide6 {PYSIDE_VERSION}), then sign the application again:
   codesign --force --deep --sign - AstroTwo.app
+
+Terms of use
+------------
+AstroTwo has no terms of use other than the GPL-3.0. Nothing restricts analysing, reverse engineering,
+debugging or modifying AstroTwo or the libraries it contains.
+"""
+
+
+def _package_sources_text(info: Mapping | None, system: str) -> str:
+    """``SOURCES.txt`` del pacchetto di Windows (.zip) o di Linux (AppImage e .tar.gz), D65-3, D65-4, D65-7."""
+    version = (info or {}).get("version", astrotwo.__version__)
+    build = (f"build {info.get('build')}, commit {info.get('commit')}" + (
+        " (built from a tree with uncommitted changes)" if info.get("dirty") else "")) if info else \
+        "development tree, not a built package"
+    qt_lines = "\n".join(f"  {url}\n    SHA-256 {digest}" for url, digest in QT_SOURCES)
+    extras = "\n".join(f"{title}:\n" + "\n".join(f"  {url}" + (f"\n    SHA-256 {digest}" if digest else "")
+                                                for url, digest in urls)
+                       for title, urls in PACKAGE_EXTRA_SOURCES[system])
+    if system == "Windows":
+        package, qt_files = "the Windows package (.zip)", (
+            "The Qt libraries are the files AstroTwo\\_internal\\PySide6\\Qt6*.dll and the plug-ins in "
+            "AstroTwo\\_internal\\PySide6\\plugins\\. Replace them with a compatible build (same Qt minor version, "
+            f"binary compatible with PySide6 {PYSIDE_VERSION}) and start AstroTwo.exe again.")
+        system_libraries = ""
+    else:
+        package, qt_files = "the Linux packages (AppImage and .tar.gz)", (
+            "The Qt libraries are the files AstroTwo/_internal/PySide6/Qt/lib/libQt6*.so.6 and the plug-ins in "
+            "AstroTwo/_internal/PySide6/Qt/plugins/ of the .tar.gz. Replace them with a compatible build (same Qt "
+            f"minor version, binary compatible with PySide6 {PYSIDE_VERSION}) and start AstroTwo/AstroTwo again. In "
+            "the AppImage: run it with --appimage-extract, replace the files under squashfs-root/usr/lib/astrotwo/ "
+            "and start squashfs-root/AppRun.")
+        system_libraries = """
+System libraries of Ubuntu 22.04
+--------------------------------
+The Linux packages also contain shared libraries of Ubuntu 22.04 needed by Qt and Python (for example GTK,
+X11/xcb, ICU, fontconfig). THIRD_PARTY_LICENSES lists each one, unmodified, with its Ubuntu binary package, the
+source package and its exact version, and the full copyright file of the package. Their source code is at
+  https://launchpad.net/ubuntu/+source/<source package>/<version>
+and can be replaced like the Qt libraries (separate .so files in AstroTwo/_internal/).
+"""
+    return f"""AstroTwo {version} ({build}), {package}
+Copyright (C) 2026 Guido Ratti. AstroTwo is free software under the GNU General Public License,
+version 3 or (at your option) any later version (GPL-3.0-or-later): see LICENSE.
+
+Source code of AstroTwo (GPL-3.0, section 6)
+--------------------------------------------
+Repository: {REPOSITORY}
+Tag of this version: v{version}
+The source of this exact commit is in the repository at that tag.
+
+Qt for Python (PySide6 and shiboken6 {PYSIDE_VERSION}, LGPL-3.0-only)
+-------------------------------------------------------------
+Exact source of the PySide6 and shiboken6 libraries included in this package:
+  {PYSIDE_SOURCE[0]}
+    SHA-256 {PYSIDE_SOURCE[1]}
+
+Qt {QT_VERSION} (LGPL-3.0-only)
+-------------------------
+Exact source of the Qt libraries included in this package (modules qtbase and qtsvg):
+{qt_lines}
+Complete Qt {QT_VERSION} sources: {QT_SOURCES_URL}
+
+The Qt libraries are included unmodified, as separate shared libraries and plug-ins of the PySide6 {PYSIDE_VERSION}
+wheel.
+
+How to replace the Qt libraries (LGPL-3.0, section 4)
+-----------------------------------------------------
+{qt_files}
+{system_libraries}
+Other components of this package
+--------------------------------
+{extras}
 
 Terms of use
 ------------

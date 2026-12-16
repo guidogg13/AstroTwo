@@ -76,8 +76,19 @@ def test_package_file_per_system(system):
     for title in ("Python (CPython, python-build-standalone)", "Qt 6.11.3, componenti di terze parti (qtbase, qtsvg)",
                   "Bootloader e hook di esecuzione di PyInstaller", "pck00011.tpc", "Lucide"):
         assert f"\n{title}" in distributed, title
-    for item in third_party_licenses.QT_PLATFORM_EXTRAS[system]:  # componenti di Qt da completare, dichiarate
-        assert f"- {item}" in distributed
+    # Sprint W3 (D65-7 completata): testi integrali delle componenti solo Windows o solo Linux, nessuna «da completare»
+    platform_texts = {
+        "Windows": ("D3D12 Memory Allocator", "Wintab API", "Data Compression Library (zlib)", "Mesa 11.2.2",
+                    "University of Illinois/NCSA Open Source License", "Runtime di Microsoft Visual C++"),
+        "Linux": ("XCB-XInput", "xdg-shell", "Data Compression Library (zlib)", "Runtime statico dell'AppImage",
+                  "musl as a whole is licensed under the following standard MIT license",
+                  "GNU LESSER GENERAL PUBLIC LICENSE\n                       Version 2.1", "ncurses", "Sleepycat"),
+    }[system]
+    for needle in platform_texts:
+        assert needle in distributed, needle
+    assert "non ancora coperte" not in distributed and "testi integrali da aggiungere" not in distributed
+    with pytest.raises(ValueError):  # un altro Python (es. quello del runner): nessun file con i testi sbagliati
+        third_party_licenses.package_components(system, python_version="3.12.10")
     assert "Contents/MacOS" not in distributed and "aarch64-apple-darwin" not in distributed
     assert third_party_licenses.PACKAGES[system][1] in distributed
     assert "GNU LESSER GENERAL PUBLIC LICENSE" in distributed

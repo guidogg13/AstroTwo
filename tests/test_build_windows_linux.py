@@ -229,3 +229,97 @@ def test_spec_excludes_hands_and_workflows_install_no_extra(tmp_path):
         assert "uv sync --locked" in text
         for forbidden in ("--extra", "--all-extras", "hands"):
             assert forbidden not in text, (name, forbidden)
+
+
+# D65-7 completata (sprint W3): inventario delle librerie native e controllo W6.
+
+
+def test_classify_native_libraries():
+    runtime = {"numpy", "pyside6-essentials"}
+    by_path = {"numpy.libs/libscipy_openblas.so": "numpy", "PySide6/Qt6Core.dll": "PySide6_Essentials",
+               "mediapipe/libmp.so": "mediapipe"}
+    by_name = {"libscipy_openblas.so": {"numpy"}, "Qt6Core.dll": {"PySide6_Essentials"}}
+    python = {"libpython3.12.so.1.0", "_ssl.pyd", "VCRUNTIME140.dll"}
+    ubuntu = {"package": "libgtk-3-0", "version": "3.24.33-1ubuntu2.2", "source": "gtk+3.0",
+              "source_version": "3.24.33-1ubuntu2.2", "copyright": "Copyright GTK"}
+
+    def classify(relative, system, dpkg=lambda path: None):
+        return bwl.classify_native(relative, system, runtime, by_path, by_name, python, dpkg=dpkg)
+
+    assert classify("_internal/numpy.libs/libscipy_openblas.so", "Linux")["origin"] == "wheel"
+    assert classify("_internal/PySide6/Qt6Core.dll", "Windows")["package"] == "PySide6_Essentials"
+    assert classify("_internal/libpython3.12.so.1.0", "Linux")["origin"] == "python"
+    assert classify("_internal/VCRUNTIME140.dll", "Windows")["origin"] == "microsoft"  # anche se è nel Python
+    assert classify("_internal/api-ms-win-core-file-l1-1-0.dll", "Windows")["origin"] == "microsoft"
+    assert classify("_internal/mediapipe/libmp.so", "Linux")["origin"] == "unknown"  # fuori dalle dipendenze
+    assert classify("_internal/libmistero.so.1", "Linux")["origin"] == "unknown"
+    assert classify("_internal/libmistero.dll", "Windows")["origin"] == "unknown"
+    found = classify("_internal/libc.so.6", "Linux", dpkg=lambda path: ubuntu)  # libc.so.6 esiste su ogni Linux
+    if Path("/usr/lib/x86_64-linux-gnu/libc.so.6").exists() or Path("/lib/x86_64-linux-gnu/libc.so.6").exists():
+        assert found["origin"] == "system" and found["source"] == "gtk+3.0"
+
+
+def test_native_section_and_w6(tmp_path):
+    folder = tmp_path / "AstroTwo"
+    (folder / "_internal" / "licenses").mkdir(parents=True)
+    (folder / "_internal" / "numpy.libs").mkdir()
+    (folder / "_internal" / "numpy.libs" / "libopenblas.so").write_bytes(b"x")
+    (folder / "_internal" / "libgtk-3.so.0").write_bytes(b"x")
+    (folder / "_internal" / "astropy.py").write_text("x", encoding="utf-8")
+    inventory = [
+        {"file": "_internal/libgtk-3.so.0", "origin": "system", "package": "libgtk-3-0",
+         "version": "3.24.33-1ubuntu2.2", "source": "gtk+3.0", "source_version": "3.24.33-1ubuntu2.2",
+         "copyright": "Files: *\nCopyright: GTK team\nLicense: LGPL-2+"},
+        {"file": "_internal/numpy.libs/libopenblas.so", "origin": "wheel", "package": "numpy"},
+    ]
+    assert bwl.native_files(folder, "Linux") == [i["file"] for i in inventory]
+    section = bwl.native_section(inventory)
+    assert "https://launchpad.net/ubuntu/+source/gtk+3.0/3.24.33-1ubuntu2.2" in section and "LGPL-2+" in section
+    licenses = folder / "_internal" / "licenses" / "THIRD_PARTY_LICENSES"
+    licenses.write_text("THIRD_PARTY_LICENSES\n" + section, encoding="utf-8")
+    assert bwl.listed_natives(licenses.read_text(encoding="utf-8")) == {i["file"] for i in inventory}
+    assert bwl.check_native_licenses(folder, "Linux").status == "ok"
+    (folder / "_internal" / "libnuova.so.1").write_bytes(b"x")  # libreria senza voce: W6 fallisce
+    check = bwl.check_native_licenses(folder, "Linux")
+    assert check.status == "failed" and check.detail["senza voce"] == ["_internal/libnuova.so.1"]
+    licenses.write_text("THIRD_PARTY_LICENSES senza inventario\n", encoding="utf-8")
+    assert bwl.check_native_licenses(folder, "Linux").status == "failed"
+
+
+def test_add_native_licenses_refuses_unknown(tmp_path, monkeypatch):
+    folder = tmp_path / "AstroTwo"
+    (folder / "_internal" / "licenses").mkdir(parents=True)
+    (folder / "_internal" / "licenses" / "THIRD_PARTY_LICENSES").write_text("x\n", encoding="utf-8")
+    monkeypatch.setattr(bwl, "native_inventory", lambda f, s: [{"file": "_internal/x.so", "origin": "unknown",
+                                                                  "reason": "origine non trovata"}])
+    with pytest.raises(bwl.BuildError):
+        bwl.add_native_licenses(folder, "Linux")
+
+
+def test_prune_linux_binaries_d65_14(tmp_path):
+    """D65-14: niente libstdc++/libgcc_s; le librerie di sistema chieste solo da un plugin tolto (libqgtk3) spariscono,
+    quelle ancora chieste restano; Python e ruote sempre."""
+    base = tmp_path / "python"
+    site = tmp_path / "venv" / "lib" / "python3.12" / "site-packages"
+    system = tmp_path / "usr" / "lib"
+    for folder in (base / "lib", site / "PySide6" / "Qt" / "lib", system):
+        folder.mkdir(parents=True)
+    entries = [
+        ("libpython3.12.so.1.0", str(base / "lib" / "libpython3.12.so.1.0"), "BINARY"),
+        ("PySide6/Qt/lib/libQt6Gui.so.6", str(site / "PySide6" / "Qt" / "lib" / "libQt6Gui.so.6"), "BINARY"),
+        ("libxkbcommon.so.0", str(system / "libxkbcommon.so.0"), "BINARY"),
+        ("libgtk-3.so.0", str(system / "libgtk-3.so.0"), "BINARY"),
+        ("libpango-1.0.so.0", str(system / "libpango-1.0.so.0"), "BINARY"),
+        ("libstdc++.so.6", str(system / "libstdc++.so.6"), "BINARY"),
+        ("libgcc_s.so.1", str(system / "libgcc_s.so.1"), "BINARY"),
+    ]
+    needed = {"libQt6Gui.so.6": ["libxkbcommon.so.0", "libstdc++.so.6"], "libpython3.12.so.1.0": [],
+              "libxkbcommon.so.0": [], "libgtk-3.so.0": ["libpango-1.0.so.0"], "libpango-1.0.so.0": []}
+    kept = bwl.prune_linux_binaries(entries, base_prefix=str(base), needed=lambda src: needed[Path(src).name])
+    assert [e[0] for e in kept] == ["libpython3.12.so.1.0", "PySide6/Qt/lib/libQt6Gui.so.6", "libxkbcommon.so.0"]
+    assert "libqgtk3.so" not in bwl.QT_PLUGINS_KEEP["Linux"]["platformthemes"]
+    assert not bwl.keep_entry("PySide6/Qt/plugins/platformthemes/libqgtk3.so", "Linux")
+    spec = bwl.spec_text(entry=tmp_path / "launch.py", stage=tmp_path / "stage", icon=None, system="Linux")
+    assert "prune_linux_binaries" in spec
+    assert 'if \'Windows\' == "Linux"' in bwl.spec_text(entry=tmp_path / "launch.py", stage=tmp_path / "stage",
+                                                       icon=None, system="Windows")
