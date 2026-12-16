@@ -564,7 +564,7 @@ def markdown(rows: list[dict]) -> str:
 
 def recompare_run(run: Path) -> int:
     """``--recompare``: reads ``run/results.json``, writes ``results-recompared.json`` and ``.md``; no network."""
-    saved = json.loads((run / "results.json").read_text())
+    saved = json.loads((run / "results.json").read_text(encoding="utf-8"))
     rows = recompare(saved["rows"])
     changed = [(a["object"], a["quantity"], a["outcome"], b["outcome"]) for a, b in zip(saved["rows"], rows,
                                                                                        strict=True) if a != b]

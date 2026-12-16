@@ -71,6 +71,10 @@ log = logging.getLogger("astrotwo.cache")
 #: Attesa massima del lucchetto del database (s, §3 D04): 5 s come il default di ``sqlite3`` su macOS e Linux; 30 s su
 #: Windows (D65-16, decisa dal proprietario il 2026-12-16: ``fsync`` e antivirus più lenti, T9 sul runner).
 SQLITE_LOCK_TIMEOUT = 30.0 if os.name == "nt" else 5.0
+#: Giornale di SQLite (§3 D04): ``DELETE`` su macOS e Linux; ``WAL`` su Windows (D65-16, seconda parte, decisa dal
+#: proprietario il 2026-12-16): i lettori non bloccano chi scrive e i commit sono più brevi (T9 sul runner del build
+#: dava ancora ``database is locked`` con 30 s di attesa).
+SQLITE_JOURNAL_MODE = "WAL" if os.name == "nt" else "DELETE"
 
 
 @dataclass(frozen=True)
@@ -262,7 +266,7 @@ class SharedCache:
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.root / _DB_NAME, isolation_level=None, timeout=SQLITE_LOCK_TIMEOUT)
         try:
-            db.execute("PRAGMA journal_mode=DELETE")
+            db.execute(f"PRAGMA journal_mode={SQLITE_JOURNAL_MODE}")
             row = db.execute("PRAGMA quick_check").fetchone()
             if row is None or row[0] != "ok":
                 raise sqlite3.DatabaseError(f"quick_check: {row}")

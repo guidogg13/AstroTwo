@@ -31,7 +31,7 @@ jobs:
   tests:
     name: tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 120  # Windows: la suite dura ~30-50 minuti sul runner (sprint W3)
     strategy:
       fail-fast: false  # un sistema che fallisce non ferma gli altri: il W1 vuole l'elenco completo dei problemi
       matrix:

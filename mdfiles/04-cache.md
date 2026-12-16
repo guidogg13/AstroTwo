@@ -75,7 +75,9 @@ viene e quando è stato preso.
   transazioni `BEGIN IMMEDIATE` e la libreria aspetta il lucchetto del
   database fino al suo timeout (5 s, quello di `sqlite3`; **30 s su Windows**, D65-16 decisa dal proprietario
   il 2026-12-16: sul runner Windows il T9 dava `database is locked` per attese oltre 5 s, `fsync` e antivirus
-  più lenti; macOS e Linux invariati). I **file orfani**
+  più lenti; macOS e Linux invariati). Su Windows il giornale di SQLite è **WAL** (D65-16, seconda parte, decisa il
+  2026-12-16: con 30 s il T9 sul runner del build dava ancora `database is locked`), su macOS e Linux resta
+  `DELETE`. I **file orfani**
   (file temporanei `.tmp-*` e file senza voce nel registro, che non hanno
   provenienza e non si possono servire) si eliminano con due regole:
   - **(a) solo se più vecchi di una soglia:** di default **10 minuti**
@@ -272,3 +274,4 @@ Nessuna decisione aperta. Decise dal proprietario il 2026-10-09:
 | 2026-10-25 | Claude Code | **Sprint 8e (D40-3):** `CacheError` e `CacheWarning` portano `params`; nuova §10.1 con la tabella di codici, ragioni e parametri (`CACHE_UNAVAILABLE`, `CACHE_FULL`, `CACHE_PROVENANCE_MISSING`, `CACHE_FORBIDDEN`) scritta prima del codice; voci del catalogo en/it e test `tests/core/test_messages_cache.py`. Il modulo non importa il catalogo; testo italiano invariato. Stato `approvato` invariato. |
 | 2026-11-16 | Claude Code | **Sprint W2 (Windows e Linux, decisioni del proprietario del 2026-11-16 nel brief del W2, con autorizzazione a correggere i problemi della `65`):** §3 — D65-2: `default_cache_root(system)` per sistema (macOS invariato, Windows `%LOCALAPPDATA%\AstroTwo\Cache`, Linux XDG con variabili solo assolute) e nuova `default_data_root(system)` (macOS `~/Library/Application Support/AstroTwo`, Windows `%LOCALAPPDATA%\AstroTwo`, Linux `$XDG_DATA_HOME/astrotwo`) per i punti SED del 25 e i VOTable ricevuti via SAMP. T8 per sistema; `_temporary_home` dei test anche con `USERPROFILE`, `LOCALAPPDATA` e senza XDG. Stato `approvato` invariato. |
 | 2026-12-16 | Claude Code | **Sprint W3 (Windows e Linux), D65-16 decisa dal proprietario il 2026-12-16:** §3 — attesa del lucchetto di SQLite 30 s su Windows (`SQLITE_LOCK_TIMEOUT` in `cache.py`, solo con `os.name == "nt"`), 5 s invariati su macOS e Linux; motivo: T9 sul runner `windows-latest` con 37 `database is locked` su ≥ 1200 operazioni. Stato invariato (`approvato`). |
+| 2026-12-16 | Claude Code | **Sprint W3, D65-16 seconda parte (decisione del proprietario del 2026-12-16):** giornale WAL solo su Windows (`SQLITE_JOURNAL_MODE`), macOS e Linux invariati (`DELETE`); se T9 fallisce ancora sui runner, limite dichiarato su Windows. Stato invariato (`approvato`). |

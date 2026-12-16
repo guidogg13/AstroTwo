@@ -400,4 +400,5 @@ def test_sqlite_lock_timeout_per_system():
     import astrotwo.core.cache as cache_module
 
     assert cache_module.SQLITE_LOCK_TIMEOUT == (30.0 if os.name == "nt" else 5.0)
+    assert cache_module.SQLITE_JOURNAL_MODE == ("WAL" if os.name == "nt" else "DELETE")
     assert importlib.import_module("astrotwo.core.cache") is cache_module
