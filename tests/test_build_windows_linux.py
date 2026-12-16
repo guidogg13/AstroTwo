@@ -173,3 +173,59 @@ def test_tests_workflow_compares_fingerprints():
     assert any("--compare" in s.get("run", "") for s in job["steps"])
     steps = data["jobs"]["tests"]["steps"]
     assert any("export_fingerprints.py --output" in s.get("run", "") for s in steps)
+
+
+# D65-12 (sprint W3): il controllo con le mani è solo macOS, mai nei pacchetti di Windows e Linux.
+
+
+def test_w5_no_hands_files_and_modules(tmp_path, monkeypatch):
+    """W5: un pacchetto con file o moduli del controllo con le mani fallisce; uno pulito passa."""
+    folder = tmp_path / "AstroTwo"
+    (folder / "_internal" / "astropy").mkdir(parents=True)
+    (folder / "_internal" / "astropy" / "units.py").write_text("x = 1\n", encoding="utf-8")
+    executable = folder / "AstroTwo"
+    executable.write_bytes(b"exe")
+    clean = ["astrotwo", "astrotwo.ui.main_window", "astrotwo.ui.hand_icons_unrelated_name", "cv", "numpy"]
+    monkeypatch.setattr(bwl, "archived_modules", lambda exe: clean)
+    assert bwl.check_no_hands(folder, executable).status == "ok"
+    for module in ("mediapipe", "mediapipe.tasks.python", "cv2", "cv2.data", "astrotwo.ui.hand_control"):
+        monkeypatch.setattr(bwl, "archived_modules", lambda exe, m=module: [*clean, m])
+        check = bwl.check_no_hands(folder, executable)
+        assert check.status == "failed" and check.detail == [f"modulo {module}"]
+    monkeypatch.setattr(bwl, "archived_modules", lambda exe: clean)
+    for relative in ("_internal/mediapipe/__init__.py", "_internal/opencv_python.libs/libavcodec.so",
+                     "_internal/cv2/cv2.abi3.so", "_internal/astrotwo/ui/hand_landmarker.task",
+                     "_internal/astrotwo/ui/hand_control.pyc"):
+        path = folder / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x")
+        check = bwl.check_no_hands(folder, executable)
+        assert check.status == "failed" and any(relative.split("/")[-1] in item or relative.split("/")[1] in item
+                                                for item in check.detail), (relative, check.detail)
+        path.unlink()
+        if path.parent != folder / "_internal" and not any(path.parent.iterdir()):
+            path.parent.rmdir()
+    assert bwl.check_no_hands(folder, executable).status == "ok"
+
+
+def test_w5_unreadable_archive_fails(tmp_path):
+    """Un eseguibile di cui non si legge l'archivio Python non passa W5 «per difetto»."""
+    folder = tmp_path / "AstroTwo"
+    folder.mkdir()
+    (folder / "AstroTwo").write_bytes(b"non un eseguibile di PyInstaller")
+    check = bwl.check_no_hands(folder, folder / "AstroTwo")
+    assert check.status == "failed" and "archivio" in check.detail
+
+
+def test_spec_excludes_hands_and_workflows_install_no_extra(tmp_path):
+    """PyInstaller esclude mediapipe, cv2 e hand_control anche se installati; i workflow non installano extra
+    (l'extra «hands» del branch gesti-mani non entra mai nei pacchetti)."""
+    for system in ("Windows", "Linux"):
+        text = bwl.spec_text(entry=tmp_path / "launch.py", stage=tmp_path / "stage", icon=None, system=system)
+        for module in ("'mediapipe'", "'cv2'", "'astrotwo.ui.hand_control'"):
+            assert module in text.split("    excludes=", 1)[1].split("\n", 1)[0]
+    for name in ("build-windows-linux.yml", "tests.yml"):
+        text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+        assert "uv sync --locked" in text
+        for forbidden in ("--extra", "--all-extras", "hands"):
+            assert forbidden not in text, (name, forbidden)

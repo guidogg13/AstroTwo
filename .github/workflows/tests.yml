@@ -13,6 +13,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      pytest_args:
+        # Solo per le diagnosi a mano (sprint W3): file o opzioni in più per pytest (es. «-x -v tests/core»), mai -m.
+        description: "Argomenti in più per pytest (diagnosi); vuoto = la suite di default completa"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -32,7 +38,14 @@ jobs:
         os: [macos-latest, windows-latest, ubuntu-latest]
     env:
       QT_QPA_PLATFORM: offscreen  # anche tests/conftest.py lo imposta: Qt senza schermo su tutti e tre i sistemi
-      UV_PYTHON: "3.12"
+      # Il Python di uv (python-build-standalone 3.12.16, lo stesso del Mac e del .dmg), mai quello del runner
+      # (sprint W3: con «3.12» uv prendeva il 3.12.10 di hostedtoolcache su Windows).
+      UV_PYTHON: "3.12.16"
+      UV_PYTHON_PREFERENCE: only-managed
+      # Chiavi API nell'archivio vero del sistema (tests/test_keys_os_store.py, 65 §3.12, sprint W3): su Windows la
+      # Gestione credenziali del runner c'è; su Linux, in questo passo, nessun Secret Service (KEYCHAIN_UNAVAILABLE).
+      # Su macOS vuota: il Portachiavi vero si prova a mano (marcatore keychain).
+      ASTROTWO_KEY_STORE_EXPECT: ${{ matrix.os == 'windows-latest' && 'available' || (matrix.os == 'ubuntu-latest' && 'unavailable' || '') }}
       # Niente PYTHONUTF8: su Windows si prova la codifica di default del sistema, come nell'app vera (65 §3.2).
     defaults:
       run:
@@ -69,7 +82,20 @@ jobs:
         run: uv run --frozen ruff check .
 
       - name: pytest (test di default)
-        run: uv run --frozen python -m pytest -q -p no:cacheprovider -ra --junitxml=pytest-${{ matrix.os }}.xml
+        env:
+          PYTEST_ARGS: ${{ inputs.pytest_args }}
+        # $PYTEST_ARGS senza virgolette: vuoto (push, pull request) o parole separate scritte a mano nel dispatch
+        run: uv run --frozen python -m pytest -q -p no:cacheprovider -ra --junitxml=pytest-${{ matrix.os }}.xml $PYTEST_ARGS
+
+      # D65-1 (sprint W3): su Linux anche con un Secret Service vero (GNOME Keyring in una sessione D-Bus, portachiavi
+      # nuovo e vuoto sbloccato senza password): la chiave finta va e torna, nessun file la contiene.
+      - name: Chiavi API nel Secret Service (GNOME Keyring, Linux)
+        if: runner.os == 'Linux' && (success() || failure())
+        env:
+          ASTROTWO_KEY_STORE_EXPECT: available
+        run: |
+          sudo apt-get install -y --no-install-recommends dbus dbus-x11 gnome-keyring
+          dbus-run-session -- bash -c 'printf "" | gnome-keyring-daemon --unlock --components=secrets >/dev/null && uv run --frozen python -m pytest -q -p no:cacheprovider -ra tests/test_keys_os_store.py'
 
       - name: Rapporto JUnit
         if: always()

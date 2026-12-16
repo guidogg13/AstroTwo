@@ -15,7 +15,8 @@ i pacchetti: Windows ``AstroTwo-<versione>-windows-x86_64.zip`` (D65-3); Linux `
 ``…-linux-x86_64.AppImage`` (D65-4, runtime statico di ``appimagetool``), ognuno con il suo ``.sha256``. Controlli
 **sui pacchetti** (estratti in una cartella nuova, come li riceve l'utente): W1 contenuto e licenze, W2
 ``opengl32sw.dll`` su Windows (D65-8), W3 autocontrollo ``--self-check``, W4 prova di fumo ``--smoke-profile`` con le
-risposte registrate (come V10 del ``.dmg``: Qt ``offscreen``, senza rete). Rapporto in
+risposte registrate (come V10 del ``.dmg``: Qt ``offscreen``, senza rete), W5 nessuna traccia del controllo con le
+mani (D65-12). Rapporto in
 ``dist/build-report-<sistema>.json``. I messaggi sono in italiano: strumento di sviluppo, fuori dal catalogo.
 """
 
@@ -82,6 +83,13 @@ HIDDEN_IMPORTS = {
     "Windows": ["keyring.backends.Windows", "win32ctypes.pywin32.win32cred", "win32ctypes.pywin32.pywintypes"],
     "Linux": ["keyring.backends.SecretService", "secretstorage", "jeepney", "jeepney.io.blocking"],
 }
+
+#: Controllo con le mani (D65-12, decisione del proprietario del 2026-12-16): solo macOS, mai nei pacchetti di Windows
+#: e Linux. Moduli esclusi da PyInstaller anche se installati (l'extra «hands» del branch gesti-mani) e nomi che il
+#: controllo W5 cerca nei pacchetti: file e cartelle (minuscole) e moduli Python nell'archivio dell'eseguibile.
+HANDS_EXCLUDES = ("mediapipe", "cv2", "astrotwo.ui.hand_control")
+HANDS_FILE_MARKERS = ("mediapipe", "opencv", "cv2", "hand_control", "hand_landmarker")
+HANDS_MODULE_PREFIXES = ("mediapipe", "cv2", "astrotwo.ui.hand_control")
 
 #: Contenuto del file ``.desktop`` dell'AppImage (Freedesktop Desktop Entry 1.5).
 DESKTOP_ENTRY = """[Desktop Entry]
@@ -261,7 +269,7 @@ a = Analysis(
     binaries={opengl32sw_binaries(system)!r},
     datas=datas,
     hiddenimports=collect_submodules("astrotwo") + {HIDDEN_IMPORTS[system]!r},
-    excludes={sorted(build_app.EXCLUDES)!r},
+    excludes={sorted(set(build_app.EXCLUDES) | set(HANDS_EXCLUDES))!r},
     noarchive=False,
 )
 a.binaries = [e for e in a.binaries if bwl.keep_entry(e[0], {system!r})]
@@ -431,6 +439,48 @@ def check_smoke_profile(executable: Path, extra_env: Mapping[str, str] | None = 
                  f"{len(payload['checks'])} voci ok" if ok else {"failed": failed, "errors": payload.get("errors")})
 
 
+def hands_files(folder: Path) -> list[str]:
+    """File e cartelle del pacchetto con un nome del controllo con le mani (D65-12)."""
+    return sorted(str(p.relative_to(folder)) for p in folder.rglob("*")
+                  if any(marker in p.name.lower() for marker in HANDS_FILE_MARKERS))
+
+
+def hands_modules(names) -> list[str]:
+    """Moduli Python del controllo con le mani (``mediapipe``, ``cv2``, ``astrotwo.ui.hand_control``) tra ``names``."""
+    return sorted(n for n in names if any(n == p or n.startswith(p + ".") for p in HANDS_MODULE_PREFIXES))
+
+
+def archived_modules(executable: Path) -> list[str]:
+    """Nomi dei moduli nell'archivio PYZ dell'eseguibile di PyInstaller (``onedir``: archivio in coda all'eseguibile)."""
+    from PyInstaller.archive.readers import CArchiveReader
+
+    carchive = CArchiveReader(str(executable))
+    names = []
+    for entry in carchive.toc:
+        if entry.endswith(".pyz"):
+            names += list(carchive.open_embedded_archive(entry).toc)
+    if not names:
+        raise BuildError(f"nessun archivio PYZ letto in {executable}")
+    return names
+
+
+def check_no_hands(folder: Path, executable: Path) -> Check:
+    """W5 — nessuna traccia del controllo con le mani (D65-12): né file (``mediapipe``, OpenCV, ``hand_control``,
+    ``hand_landmarker.task``) né moduli nell'archivio Python dell'eseguibile."""
+    try:
+        modules = hands_modules(archived_modules(executable))
+    except Exception as exc:  # noqa: BLE001 - archivio illeggibile = controllo fallito, mai «ok» per difetto
+        return Check("W5_no_hands", "failed", f"archivio dell'eseguibile non letto: {type(exc).__name__}: {exc}")
+    found = hands_files(folder) + [f"modulo {m}" for m in modules]
+    return Check("W5_no_hands", "failed" if found else "ok", found or "nessun file né modulo del controllo con le mani")
+
+
+def extract_appimage(appimage: Path, into: Path) -> Path:
+    """Contenuto dell'AppImage (``--appimage-extract``, senza FUSE): restituisce la cartella onedir dentro l'AppDir."""
+    run([appimage, "--appimage-extract"], cwd=into, env={**os.environ, "APPIMAGE_EXTRACT_AND_RUN": "1"}, timeout=600)
+    return into / "squashfs-root" / "usr" / "lib" / "astrotwo"
+
+
 def extract(package: Path, into: Path) -> Path:
     """Scompatta ``.zip`` o ``.tar.gz`` come farebbe l'utente; restituisce la cartella ``AstroTwo``."""
     if package.suffix == ".zip":
@@ -447,20 +497,22 @@ def check_package(package: Path, system: str) -> list[Check]:
     with tempfile.TemporaryDirectory(prefix="astrotwo-package-") as tmp:
         folder = extract(package, Path(tmp))
         executable = folder / (f"{APP_NAME}.exe" if system == "Windows" else APP_NAME)
-        checks = [check_contents(folder, system), check_opengl32sw(folder, system), check_self(executable),
-                  check_smoke_profile(executable)]
+        checks = [check_contents(folder, system), check_opengl32sw(folder, system), check_no_hands(folder, executable),
+                  check_self(executable), check_smoke_profile(executable)]
     for check in checks:
         check.name = f"{check.name} ({package.name})"
     return checks
 
 
 def check_appimage(appimage: Path) -> list[Check]:
-    """W3 e W4 lanciando l'AppImage stessa (``APPIMAGE_EXTRACT_AND_RUN``: niente FUSE sul runner)."""
-    checks = []
+    """W5 sul contenuto estratto, W3 e W4 lanciando l'AppImage stessa (``APPIMAGE_EXTRACT_AND_RUN``: niente FUSE)."""
+    with tempfile.TemporaryDirectory(prefix="astrotwo-appimage-") as tmp:
+        folder = extract_appimage(appimage, Path(tmp))
+        checks = [check_no_hands(folder, folder / APP_NAME)]
     for function in (check_self, check_smoke_profile):
-        check = function(appimage, {"APPIMAGE_EXTRACT_AND_RUN": "1"})
+        checks.append(function(appimage, {"APPIMAGE_EXTRACT_AND_RUN": "1"}))
+    for check in checks:
         check.name = f"{check.name} ({appimage.name})"
-        checks.append(check)
     return checks
 
 
