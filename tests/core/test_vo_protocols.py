@@ -1233,7 +1233,7 @@ def test_t8_samp_selection_and_point(peer, catalog, tmp_path):
         path.write_text(votable_text(2), encoding="utf-8")
         peer.notify(me, {"samp.mtype": "table.load.votable",
                          "samp.params": {"url": path.as_uri(), "table-id": "x9", "name": "dal client"}})
-        assert wait_for(lambda: selections and points and tables)
+        assert wait_for(lambda: selections and points and tables), (selections, points, tables)
         assert selections[0] == selection
         assert (points[0].lon.to_value(u.deg)[()], points[0].lat.to_value(u.deg)[()]) == (10.5, -3.25)
         assert points[0].frame_name == "icrs"

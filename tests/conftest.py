@@ -25,6 +25,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # Qt sceglierebbe lo stile nativo (margini e misure minime più grandi: pannelli più larghi, cielo di 320 pixel invece
 # di 587). L'aspetto nativo di Windows si guarda a mano nel megatest (62 §3.16).
 os.environ.setdefault("QT_STYLE_OVERRIDE", "Fusion")
+# Su Windows la piattaforma ``offscreen`` cerca i font solo in QT_QPA_FONTDIR (vuota nella ruota di PySide6): senza,
+# nessun font (famiglia vuota) e testi misurati con metriche di ripiego, pannelli più larghi (65 P31, sprint W3). I
+# font di sistema di Windows li danno come sul Mac e su Linux; l'app vera usa la piattaforma ``windows``.
+if os.name == "nt":
+    os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"))
 
 #: Limite per test di rete (secondi): comprende le ripetizioni (``_with_network_retries``); gli altri test hanno
 #: ``timeout`` di ``pyproject.toml`` (pytest-timeout, metodo ``thread``).
