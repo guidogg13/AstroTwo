@@ -284,6 +284,17 @@ merge su `main` deciso dal proprietario. Nessuna release, tag, versione o `.dmg`
    dialogo delle impostazioni; Linux senza Secret Service: `KEYCHAIN_UNAVAILABLE`, nulla salvato, il testo
    `KEYCHAIN_UNAVAILABLE…` nelle impostazioni; nessun backend su file installato.
 
+7. **Esito sui runner (2026-12-16, commit `e0df06f`).** `tests.yml` (run `49897829685`): Windows 1407 passati,
+   Ubuntu 1431 passati (più il passo GNOME Keyring), macOS vedi report dello sprint; nessun xfail su Windows (con WAL,
+   D65-16, T9 passa). `build-windows-linux.yml` con i test (run `49897835837`): verde su Windows e Linux, controlli
+   W1–W6 ok su `.zip`, `.tar.gz` e AppImage. Artefatti (in `dist/windows-linux-W3/`, fuori dal repository):
+   `AstroTwo-1.0.0-windows-x86_64.zip` 135 796 686 byte, SHA-256
+   `f3dad853640d1dceadda5e3a24b9ad7598af2846a6ba06d6d9d256488cca6072`; `AstroTwo-1.0.0-linux-x86_64.AppImage`
+   158 730 744 byte, `858300d274f3d8a58be248449f17554ebdf0709206c82ab8ff2bd299e5b3046e`;
+   `AstroTwo-1.0.0-linux-x86_64.tar.gz` 170 499 917 byte, `20a40ff19484bfe0b85731897c0c88d53cc0604e23a3bcc2b7b29ef7220f71a8`.
+   La versione nei nomi è ancora 1.0.0: la 1.1 si fissa nel W4. Inventario: Windows 225 librerie (189 delle ruote, 25
+   del Python, 11 di Microsoft), Linux 265 (230 delle ruote, 1 del Python, 34 di Ubuntu).
+
 ## 4. Cosa NON fa
 
 - Non cambia niente su macOS: nessun comportamento nuovo, nessun nuovo `.dmg`, la 1.0 resta quella del build 9.
