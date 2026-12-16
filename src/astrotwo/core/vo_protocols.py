@@ -3040,7 +3040,8 @@ class SampHub:
             url = str(params["url"])
             if url.startswith("file:"):
                 from urllib.parse import unquote, urlsplit
-                table = read_votable(unquote(urlsplit(url).path))
+                path = urlsplit(url).path  # su Windows «/C:/…» → «C:\…» (65 P4 e P35, sprint W3)
+                table = read_votable(file_url_path(path) if os.name == "nt" else unquote(path))
             else:
                 table = download_table(url).table
             return table, str(params.get("table-id", "")), sender_id
