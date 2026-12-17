@@ -17,9 +17,9 @@ Riepilogo
 annotated-types     0.8.0                   MIT
 anthropic           1.15.0                  MIT
 anyio               4.15.1                  MIT
-astropy             8.0.1                   BSD-3-Clause
+astropy             8.0.3                   BSD-3-Clause
 astropy_healpix     2.0.1                   BSD 3-Clause
-astropy-iers-data   0.2026.10.5.1.0.7       BSD-3-Clause
+astropy-iers-data   0.2026.12.14.0.39.43    BSD-3-Clause
 astroquery          0.4.11                  BSD
 beautifulsoup4      4.15.0                  MIT License
 certifi             2026.7.22               MPL-2.0
@@ -173,7 +173,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-astropy 8.0.1
+astropy 8.0.3
 ==============================================================================
 Licenza: BSD-3-Clause
 Sito: https://www.astropy.org/
@@ -1027,7 +1027,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-astropy-iers-data 0.2026.10.5.1.0.7
+astropy-iers-data 0.2026.12.14.0.39.43
 ==============================================================================
 Licenza: BSD-3-Clause
 Sito: https://github.com/astropy/astropy-iers-data

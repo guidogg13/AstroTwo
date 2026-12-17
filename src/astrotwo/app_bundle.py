@@ -118,14 +118,20 @@ def read_license(name: str, folder: Path | None = None) -> tuple[str | None, Res
 
 
 #: Sorgenti delle componenti dei pacchetti di Windows e Linux che non sono nel .dmg (65 §3.11, sprint W3; SHA-256
-#: verificate il 2026-12-16): Mesa e LLVM di ``opengl32sw.dll`` (Windows), runtime statico dell'AppImage (Linux).
+#: verificate il 2026-12-16 e, per Mesa per Windows, il 2026-12-17): Mesa 26.3.1 di mesa-dist-win con LLVM 23.1.6
+#: (Windows, D65-13), runtime statico dell'AppImage (Linux).
 PACKAGE_EXTRA_SOURCES = {
     "Windows": (
-        ("Mesa 11.2.2 and LLVM 3.6.2 (opengl32sw.dll of the PySide6 wheel: software OpenGL, MIT and NCSA licences)",
-         (("https://mesa.freedesktop.org/archive/older-versions/11.x/11.2.2/mesa-11.2.2.tar.xz",
-           "40e148812388ec7c6d7b6657d5a16e2e8dabba8b97ddfceea5197947647bdfb4"),
-          ("https://releases.llvm.org/3.6.2/llvm-3.6.2.src.tar.xz",
-           "f60dc158bfda6822de167e87275848969f0558b3134892ff54fced87e4667b94"))),
+        ("Mesa 26.3.1 for Windows (mesa-dist-win 26.3.1, MSVC build: opengl32sw.dll = opengl32.dll of Mesa, and "
+         "libgallium_wgl.dll with llvmpipe; software OpenGL, MIT licence) with LLVM 23.1.6 linked statically "
+         "(Apache-2.0 WITH LLVM-exception)",
+         (("https://archive.mesa3d.org/mesa-26.3.1.tar.xz",
+           "4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961"),
+          ("https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z",
+           "64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1"),
+          ("https://github.com/pal1000/mesa-dist-win/archive/refs/tags/26.3.1.tar.gz", None),
+          ("https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.6/llvm-project-23.1.6.src.tar.xz",
+           None))),
     ),
     "Linux": (
         ("AppImage runtime (type2-runtime 20251108, commit dd6cebedcbddde9c82f89b011e8e1d40b6e43868; only in the "
@@ -460,12 +466,71 @@ def self_check(keychain: bool = False) -> dict:
 # --------------------------------------------------------------------------
 
 
+def gl_probe() -> dict:
+    """``--gl-probe`` (65 §3.12, D65-13): contesto OpenGL con il disegno software di D65-8 e lo stesso formato del
+    cielo (:func:`~astrotwo.ui.sky_renderer_gl.surface_format`, 4.1 core), su una superficie fuori schermo, senza
+    finestre. Rapporto: ``{"ok", "platform", "version", "profile", "renderer", "gl_version", "modules"}``; ``ok`` se
+    il contesto è corrente, almeno 4.1 core e con un renderer software. ``modules``: su Windows il percorso di
+    ``opengl32sw.dll`` e ``libgallium_wgl.dll`` caricate (devono essere quelle del pacchetto). Su macOS non c'è
+    ripiego software (41 v1): il rapporto descrive l'OpenGL nativo e ``ok`` è falso. Nessun valore scientifico."""
+    import platform
+
+    from astrotwo.ui.sky_renderer_gl import GL_VERSION, apply_software_opengl, is_software_renderer, surface_format
+
+    apply_software_opengl(platform.system())
+    from PySide6.QtGui import QGuiApplication, QOffscreenSurface, QOpenGLContext, QSurfaceFormat
+
+    app = QGuiApplication.instance() or QGuiApplication([sys.argv[0] if sys.argv else "AstroTwo"])
+    context = QOpenGLContext()
+    context.setFormat(surface_format())
+    surface = QOffscreenSurface()
+    created = context.create()
+    surface.setFormat(context.format())
+    surface.create()
+    current = created and context.makeCurrent(surface)
+    fmt = context.format()
+    version = (fmt.majorVersion(), fmt.minorVersion())
+    core = fmt.profile() == QSurfaceFormat.OpenGLContextProfile.CoreProfile
+    renderer = gl_version = None
+    if current:
+        functions = context.functions()
+        renderer = str(functions.glGetString(0x1F01) or "") or None  # GL_RENDERER
+        gl_version = str(functions.glGetString(0x1F02) or "") or None  # GL_VERSION
+        context.doneCurrent()
+    ok = bool(current) and version >= GL_VERSION and core and is_software_renderer(renderer)
+    return {"ok": ok, "platform": app.platformName(), "version": f"{version[0]}.{version[1]}",
+            "profile": "core" if core else "other", "renderer": renderer, "gl_version": gl_version,
+            "required": f"{GL_VERSION[0]}.{GL_VERSION[1]} core", "modules": _loaded_modules()}
+
+
+def _loaded_modules() -> dict:
+    """Su Windows: percorso delle DLL di Mesa caricate nel processo (``GetModuleHandleW``); altrove vuoto."""
+    if sys.platform != "win32":
+        return {}
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetModuleHandleW.restype = wintypes.HMODULE
+    kernel32.GetModuleHandleW.argtypes = (wintypes.LPCWSTR,)
+    kernel32.GetModuleFileNameW.argtypes = (wintypes.HMODULE, wintypes.LPWSTR, wintypes.DWORD)
+    found = {}
+    for name in ("opengl32sw.dll", "libgallium_wgl.dll"):
+        handle = kernel32.GetModuleHandleW(name)
+        if handle:
+            buffer = ctypes.create_unicode_buffer(32768)
+            kernel32.GetModuleFileNameW(handle, buffer, len(buffer))
+            found[name] = buffer.value
+    return found
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """``--self-check`` / ``--self-check-keychain``: rapporto JSON ed uscita (0 se tutto ``ok``), nessuna finestra;
+    ``--gl-probe``: contesto OpenGL software (D65-13, :func:`gl_probe`), rapporto JSON ed uscita 0 solo se ``ok``;
     ``--smoke-profile CARTELLA``: prova di fumo della finestra Profili con le risposte registrate della cartella
     (controllo V10, D62-2; ``smoke_profile``), rapporto JSON ed uscita 0 solo se riuscita;
     ``--quit-after-first-view``: l'app esce dopo la prima vista del cielo (controllo V7); altrimenti l'app normale.
-    ``--report-file FILE`` (con ``--self-check`` o ``--smoke-profile``): il rapporto va anche in ``FILE`` (UTF-8,
+    ``--report-file FILE`` (con ``--self-check``, ``--gl-probe`` o ``--smoke-profile``): il rapporto va anche in ``FILE`` (UTF-8,
     ``\n``): l'eseguibile di Windows senza console può non avere lo standard output (65 §3.9, sprint W2)."""
     args = list(sys.argv[1:] if argv is None else argv)
     if is_bundled():
@@ -486,6 +551,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("--smoke-profile: serve la cartella delle risposte registrate", file=sys.stderr)
             return 2
         return smoke_main(args[position + 1])
+    if "--gl-probe" in args:
+        report = gl_probe()
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0 if report["ok"] else 1
     if "--self-check" in args or "--self-check-keychain" in args:
         report = self_check(keychain="--self-check-keychain" in args)
         print(json.dumps(report, indent=2, ensure_ascii=False))

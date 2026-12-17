@@ -78,8 +78,10 @@ def test_package_file_per_system(system):
         assert f"\n{title}" in distributed, title
     # Sprint W3 (D65-7 completata): testi integrali delle componenti solo Windows o solo Linux, nessuna «da completare»
     platform_texts = {
-        "Windows": ("D3D12 Memory Allocator", "Wintab API", "Data Compression Library (zlib)", "Mesa 11.2.2",
-                    "University of Illinois/NCSA Open Source License", "Runtime di Microsoft Visual C++",
+        # Sprint W4a (D65-13): Mesa 26.3.1 di mesa-dist-win con LLVM 23.1.6 al posto di Mesa 11.2.2 della ruota
+        "Windows": ("D3D12 Memory Allocator", "Wintab API", "Data Compression Library (zlib)", "Mesa 26.3.1",
+                    "The LLVM Project is under the Apache License v2.0 with LLVM Exceptions", "SGI FREE SOFTWARE",
+                    "Copyright (c) 2017-2020 pal1000", "Runtime di Microsoft Visual C++",
                     "MICROSOFT VISUAL C++ 2015 - 2022 RUNTIME"),
         "Linux": ("XCB-XInput", "xdg-shell", "Data Compression Library (zlib)", "Runtime statico dell'AppImage",
                   "musl as a whole is licensed under the following standard MIT license",
@@ -88,6 +90,7 @@ def test_package_file_per_system(system):
     for needle in platform_texts:
         assert needle in distributed, needle
     assert "non ancora coperte" not in distributed and "testi integrali da aggiungere" not in distributed
+    assert "Mesa 11.2.2" not in distributed and "LLVM 3.6.2" not in distributed
     with pytest.raises(ValueError):  # un altro Python (es. quello del runner): nessun file con i testi sbagliati
         third_party_licenses.package_components(system, python_version="3.12.10")
     assert "Contents/MacOS" not in distributed and "aarch64-apple-darwin" not in distributed

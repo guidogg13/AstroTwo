@@ -30,6 +30,10 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       UV_PYTHON: "3.12.16"  # python-build-standalone di uv, mai il Python del runner (sprint W3)
       UV_PYTHON_PREFERENCE: only-managed
+      # Mesa per Windows (D65-13, decisione del proprietario del 2026-12-17): mesa-dist-win 26.3.1, build MSVC,
+      # fissato per versione e impronta (scaricato e controllato il 2026-12-17); OpenGL 4.5 core in software (llvmpipe)
+      MESA_URL: https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z
+      MESA_SHA256: 64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1
     defaults:
       run:
         shell: bash
@@ -44,11 +48,20 @@ jobs:
           version: "0.13.7"
           enable-cache: true
 
+      - name: Mesa per Windows (versione e impronta fissate, D65-13)
+        run: |
+          mkdir -p "$RUNNER_TEMP/mesa"
+          curl -fsSL -o "$RUNNER_TEMP/mesa/mesa.7z" "$MESA_URL"
+          echo "$MESA_SHA256  $RUNNER_TEMP/mesa/mesa.7z" | sha256sum -c -
+          7z x -y -o"$RUNNER_TEMP/mesa" "$RUNNER_TEMP/mesa/mesa.7z" x64/opengl32.dll x64/libgallium_wgl.dll
+
       - name: Python e dipendenze da uv.lock (anche il gruppo build)
         run: uv sync --locked
 
-      - name: Costruzione, pacchetto e controlli W1-W4
-        run: uv run --frozen python scripts/build_windows_linux.py ${{ inputs.skip_tests && '--skip-tests' || '' }}
+      - name: Costruzione, pacchetto e controlli W1-W7
+        run: |
+          uv run --frozen python scripts/build_windows_linux.py --mesa-dir "$RUNNER_TEMP/mesa/x64" \
+            ${{ inputs.skip_tests && '--skip-tests' || '' }}
 
       - name: Pacchetto come artefatto
         if: success() || failure()
@@ -102,7 +115,7 @@ jobs:
       - name: Python e dipendenze da uv.lock (anche il gruppo build)
         run: uv sync --locked
 
-      - name: Costruzione, pacchetti e controlli W1-W4
+      - name: Costruzione, pacchetti e controlli W1-W7
         run: |
           uv run --frozen python scripts/build_windows_linux.py \
             --appimagetool "$RUNNER_TEMP/appimage/appimagetool" \

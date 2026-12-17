@@ -125,8 +125,11 @@ def test_spec_text_per_system(tmp_path):
     compile(text, "spec", "exec")
     assert "keyring.backends.SecretService" in text and "keyring.backends.macOS" not in text
     assert "BUNDLE(" not in text and "COLLECT(" in text and "'tkinter'" in text
-    text = bwl.spec_text(entry=tmp_path / "launch.py", stage=stage, icon=tmp_path / "a.ico", system="Windows")
+    text = bwl.spec_text(entry=tmp_path / "launch.py", stage=stage, icon=tmp_path / "a.ico", system="Windows",
+                         mesa=[("C:/b/mesa/opengl32sw.dll", "."), ("C:/b/mesa/libgallium_wgl.dll", ".")])
     assert "keyring.backends.Windows" in text and "a.ico" in text
+    assert "('C:/b/mesa/opengl32sw.dll', '.')" in text and "without_wheel_opengl32sw" in text
+    compile(text, "spec", "exec")
 
 
 def test_report_file_option(qapp, tmp_path, monkeypatch, capsys):
@@ -163,6 +166,93 @@ def test_build_workflow_manual_only_without_release():
     steps = [s for job in data["jobs"].values() for s in job["steps"]]
     assert any("scripts/build_windows_linux.py" in s.get("run", "") for s in steps)
     assert sum(s.get("uses", "").startswith("actions/upload-artifact") for s in steps) == 2
+
+
+def test_build_workflow_pins_mesa_for_windows():
+    """D65-13 (sprint W4a): Mesa di mesa-dist-win fissato per versione, URL e SHA-256 nel job Windows; lo script le
+    riceve con ``--mesa-dir`` e controlla anche le impronte delle due DLL."""
+    data = _workflow("build-windows-linux.yml")
+    env = data["jobs"]["windows"]["env"]
+    assert env["MESA_URL"] == ("https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/"
+                               "mesa3d-26.3.1-release-msvc.7z")
+    assert env["MESA_SHA256"] == "64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1"
+    runs = " ".join(s.get("run", "") for s in data["jobs"]["windows"]["steps"])
+    assert "sha256sum -c" in runs and "--mesa-dir" in runs and "x64/opengl32.dll" in runs
+    assert bwl.MESA_VERSION == "26.3.1" and set(bwl.MESA_FILES) == {"opengl32.dll", "libgallium_wgl.dll"}
+
+
+def test_stage_mesa_checks_files_and_digests(tmp_path, monkeypatch):
+    monkeypatch.setattr(bwl, "BUILD", tmp_path / "build")
+    assert bwl.stage_mesa(None, "Linux") == []
+    with pytest.raises(bwl.BuildError, match="--mesa-dir"):
+        bwl.stage_mesa(None, "Windows")
+    mesa = tmp_path / "x64"
+    mesa.mkdir()
+    with pytest.raises(bwl.BuildError, match="manca"):
+        bwl.stage_mesa(mesa, "Windows")
+    for name in bwl.MESA_FILES:
+        (mesa / name).write_bytes(b"non Mesa")
+    with pytest.raises(bwl.BuildError, match="impronta"):
+        bwl.stage_mesa(mesa, "Windows")
+    monkeypatch.setattr(bwl, "MESA_FILES", {name: (target, bwl.sha256(mesa / name))
+                                            for name, (target, _) in bwl.MESA_FILES.items()})
+    entries = bwl.stage_mesa(mesa, "Windows")
+    assert sorted(Path(src).name for src, dest in entries) == ["libgallium_wgl.dll", "opengl32sw.dll"]
+    assert {dest for _, dest in entries} == {"."}
+
+
+def test_wheel_opengl32sw_removed():
+    binaries = [("PySide6/opengl32sw.dll", "C:/wheel/opengl32sw.dll", "BINARY"),
+                ("PySide6\\opengl32sw.dll", "C:/wheel/opengl32sw.dll", "BINARY"),
+                ("opengl32sw.dll", "C:/b/mesa/opengl32sw.dll", "BINARY"),
+                ("PySide6/Qt6Core.dll", "C:/wheel/Qt6Core.dll", "BINARY")]
+    assert [e[0] for e in bwl.without_wheel_opengl32sw(binaries)] == ["opengl32sw.dll", "PySide6/Qt6Core.dll"]
+
+
+def test_w2_mesa_files(tmp_path, monkeypatch):
+    folder = tmp_path / "AstroTwo"
+    internal = folder / "_internal"
+    internal.mkdir(parents=True)
+    assert bwl.check_opengl32sw(folder, "Linux").status == "ok"
+    assert bwl.check_opengl32sw(folder, "Windows").status == "failed"
+    (internal / "opengl32sw.dll").write_bytes(b"stub")
+    (internal / "libgallium_wgl.dll").write_bytes(b"x" + bwl.MESA_MARKER + b"y")
+    monkeypatch.setattr(bwl, "MESA_FILES", {"opengl32.dll": ("opengl32sw.dll", bwl.sha256(internal / "opengl32sw.dll")),
+                                            "libgallium_wgl.dll": ("libgallium_wgl.dll",
+                                                                   bwl.sha256(internal / "libgallium_wgl.dll"))})
+    assert bwl.check_opengl32sw(folder, "Windows").status == "ok"
+    (internal / "PySide6").mkdir()
+    (internal / "PySide6" / "opengl32sw.dll").write_bytes(b"vecchia")  # quella della ruota non deve restare
+    assert bwl.check_opengl32sw(folder, "Windows").status == "failed"
+
+
+def test_w7_gl_probe_report(tmp_path):
+    folder = tmp_path / "AstroTwo"
+    inside = {"opengl32sw.dll": str(folder / "_internal" / "opengl32sw.dll"),
+              "libgallium_wgl.dll": str(folder / "_internal" / "libgallium_wgl.dll")}
+    good = {"ok": True, "version": "4.5", "profile": "core", "renderer": "llvmpipe (LLVM 23.1.6, 256 bits)",
+            "modules": inside}
+    assert bwl.gl_probe_check(0, good, folder).status == "ok"
+    assert bwl.gl_probe_check(1, {**good, "ok": False, "version": "3.3"}, folder).status == "failed"
+    outside = {**inside, "libgallium_wgl.dll": r"C:\Windows\System32\libgallium_wgl.dll"}
+    assert bwl.gl_probe_check(0, {**good, "modules": outside}, folder).status == "failed"
+    assert bwl.gl_probe_check(0, {**good, "modules": {}}, folder).status == "failed"
+    assert bwl.gl_probe_check(0, None, folder, "niente rapporto").status == "failed"
+    assert bwl.check_gl_probe(folder / "AstroTwo", folder, "Linux").status == "ok"  # non applicabile
+
+
+def test_gl_probe_option(qapp, tmp_path, monkeypatch):
+    """``--gl-probe`` dell'avvio (D65-13): rapporto JSON nel file e uscita 0 solo se ``ok``."""
+    import json
+
+    from astrotwo import app_bundle
+
+    monkeypatch.setattr(app_bundle, "gl_probe", lambda: {"ok": False, "version": "2.1"})
+    target = tmp_path / "gl.json"
+    assert app_bundle.main(["--gl-probe", "--report-file", str(target)]) == 1
+    assert json.loads(target.read_text(encoding="utf-8"))["version"] == "2.1"
+    monkeypatch.setattr(app_bundle, "gl_probe", lambda: {"ok": True})
+    assert app_bundle.main(["--gl-probe"]) == 0
 
 
 def test_tests_workflow_compares_fingerprints():
@@ -250,6 +340,9 @@ def test_classify_native_libraries():
     assert classify("_internal/PySide6/Qt6Core.dll", "Windows")["package"] == "PySide6_Essentials"
     assert classify("_internal/libpython3.12.so.1.0", "Linux")["origin"] == "python"
     assert classify("_internal/VCRUNTIME140.dll", "Windows")["origin"] == "microsoft"  # anche se è nel Python
+    assert classify("_internal/opengl32sw.dll", "Windows")["origin"] == "mesa"  # D65-13
+    assert classify("_internal/libgallium_wgl.dll", "Windows")["origin"] == "mesa"
+    assert classify("_internal/libgallium_wgl.dll", "Linux")["origin"] == "unknown"
     assert classify("_internal/api-ms-win-core-file-l1-1-0.dll", "Windows")["origin"] == "unknown"  # mai nel pacchetto
     assert not bwl.keep_entry("api-ms-win-core-file-l1-1-0.dll", "Windows") and not bwl.keep_entry("ucrtbase.dll",
                                                                                                     "Windows")

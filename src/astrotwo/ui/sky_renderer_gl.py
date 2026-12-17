@@ -217,12 +217,21 @@ def opengl_choice(system: str, env_value: str | None, stored: str | None) -> str
     return "software" if stored == "software" else "native"
 
 
+#: Driver di Mesa per Windows nel disegno software (D65-13): llvmpipe (OpenGL 4.5 core). Senza, Mesa sceglie da solo
+#: GLonD3D12 quando trova ``dxil.dll``, che arriva solo a OpenGL 3.3 core (manuale di mesa-dist-win 26.3.1).
+WINDOWS_GALLIUM_DRIVER = ("GALLIUM_DRIVER", "llvmpipe")
+
+
 def apply_software_opengl(system: str) -> None:
     """Disegno software prima della ``QApplication`` (D65-8): Windows ``AA_UseSoftwareOpenGL`` (``opengl32sw.dll``
-    di Qt, Mesa llvmpipe), Linux ``LIBGL_ALWAYS_SOFTWARE=1`` (Mesa llvmpipe del sistema). Mai su macOS."""
+    del pacchetto, Mesa 26.3.1 per Windows, D65-13) con ``GALLIUM_DRIVER=llvmpipe`` se l'utente non l'ha già
+    impostata; Linux ``LIBGL_ALWAYS_SOFTWARE=1`` (Mesa llvmpipe del sistema). Mai su macOS."""
     if system == "Windows":
+        import os
+
         from PySide6.QtCore import QCoreApplication, Qt
 
+        os.environ.setdefault(*WINDOWS_GALLIUM_DRIVER)
         QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_UseSoftwareOpenGL, True)
     elif system != "Darwin":
         import os

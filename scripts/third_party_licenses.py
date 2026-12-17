@@ -285,15 +285,24 @@ def _platform_components(system: str) -> tuple[Component, ...]:
         folder = _LICENSES_DIR / "windows"
         return (
             Component(
-                name="Mesa llvmpipe (opengl32sw.dll, OpenGL software)",
-                version="Mesa 11.2.2, LLVM 3.6.2",
-                license="MIT (Mesa); University of Illinois/NCSA Open Source License (LLVM 3.6.2)",
-                source=("opengl32sw.dll della ruota di PySide6 6.11.3 (ripiego software di D65-8), incluso senza "
-                        "modifiche; versioni lette dalla DLL; testi da docs/license.html di mesa-11.2.2.tar.xz "
-                        "(SHA-256 40e148812388ec7c6d7b6657d5a16e2e8dabba8b97ddfceea5197947647bdfb4) e da LICENSE.TXT di "
-                        "llvm-3.6.2.src.tar.xz (SHA-256 f60dc158bfda6822de167e87275848969f0558b3134892ff54fced87e4667b94)"
-                        "; scripts/licenses/windows/"),
-                license_text=_texts(folder, ("MESA-11.2.2-license.txt", "LLVM-3.6.2-LICENSE.TXT")),
+                name="Mesa llvmpipe per Windows (opengl32sw.dll, libgallium_wgl.dll: OpenGL software)",
+                version="Mesa 26.3.1 (mesa-dist-win 26.3.1, MSVC), LLVM 23.1.6",
+                license=("MIT (Mesa; alcuni file Apache-2.0, SGI-B-2.0, BSL-1.0); Apache-2.0 WITH LLVM-exception "
+                         "(LLVM 23.1.6, statico); MIT (DirectX-Headers 1.619.1 del driver d3d12; mesa-dist-win)"),
+                source=("mesa3d-26.3.1-release-msvc.7z di https://github.com/pal1000/mesa-dist-win/releases/tag/26.3.1 "
+                        "(SHA-256 64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1, fissata nel "
+                        "workflow build-windows-linux; D65-13), cartella x64: opengl32.dll rinominata opengl32sw.dll "
+                        "(il nome che Qt carica per l'OpenGL software, D65-8) e libgallium_wgl.dll, senza altre "
+                        "modifiche; versioni lette dalla DLL. Testi: docs/license.rst e licenses/ di mesa-26.3.1.tar.xz "
+                        "(SHA-256 4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961; i file GPL dei "
+                        "sorgenti di Mesa sono intestazioni del kernel Linux e driver per Linux, non compilati per "
+                        "Windows), llvm/LICENSE.TXT del tag llvmorg-23.1.6, LICENSE di DirectX-Headers v1.619.1 "
+                        "(versione indicata da subprojects/DirectX-Headers.wrap di Mesa 26.3.1) e di mesa-dist-win "
+                        "26.3.1; scripts/licenses/windows/"),
+                license_text=_texts(folder, ("MESA-26.3.1-license.txt", "MESA-26.3.1-MIT.txt",
+                                             "MESA-26.3.1-Apache-2.0.txt", "MESA-26.3.1-SGI-B-2.0.txt",
+                                             "MESA-26.3.1-BSL-1.0.txt", "LLVM-23.1.6-LICENSE.TXT",
+                                             "DirectX-Headers-1.619.1-LICENSE.txt", "mesa-dist-win-LICENSE.txt")),
             ),
             Component(
                 name="Runtime di Microsoft Visual C++ (vcruntime140, msvcp140, concrt140)",

@@ -13,10 +13,12 @@ Passi: controlli (sistema, versione e build di ``pyproject.toml``, commit), test
 PyInstaller ``onedir`` (A2; stessa scelta dei moduli e delle esclusioni del ``.app``, plugin di Qt per sistema), poi
 i pacchetti: Windows ``AstroTwo-<versione>-windows-x86_64.zip`` (D65-3); Linux ``…-linux-x86_64.tar.gz`` e
 ``…-linux-x86_64.AppImage`` (D65-4, runtime statico di ``appimagetool``), ognuno con il suo ``.sha256``. Controlli
-**sui pacchetti** (estratti in una cartella nuova, come li riceve l'utente): W1 contenuto e licenze, W2
-``opengl32sw.dll`` su Windows (D65-8), W3 autocontrollo ``--self-check``, W4 prova di fumo ``--smoke-profile`` con le
-risposte registrate (come V10 del ``.dmg``: Qt ``offscreen``, senza rete), W5 nessuna traccia del controllo con le
-mani (D65-12), W6 ogni libreria nativa nell'inventario delle licenze (D65-7). Rapporto in
+**sui pacchetti** (estratti in una cartella nuova, come li riceve l'utente): W1 contenuto e licenze, W2 Mesa per
+Windows (``opengl32sw.dll`` e ``libgallium_wgl.dll`` di mesa-dist-win, D65-8, D65-13), W3 autocontrollo
+``--self-check``, W4 prova di fumo ``--smoke-profile`` con le risposte registrate (come V10 del ``.dmg``: Qt
+``offscreen``, senza rete), W5 nessuna traccia del controllo con le mani (D65-12), W6 ogni libreria nativa
+nell'inventario delle licenze (D65-7), W7 su Windows contesto OpenGL software almeno 4.1 core (``--gl-probe``,
+D65-13). Su Windows serve ``--mesa-dir`` con le DLL di Mesa estratte dal workflow. Rapporto in
 ``dist/build-report-<sistema>.json``. I messaggi sono in italiano: strumento di sviluppo, fuori dal catalogo.
 """
 
@@ -86,6 +88,19 @@ LINUX_EXCLUDED_LIBS = frozenset({"libstdc++.so.6", "libgcc_s.so.1"})
 #: DLL della Universal CRT di Windows mai nel pacchetto (65 P32, sprint W3): sono parte di Windows 10 e 11 (requisito
 #: minimo, ``docs/installation.md``), le carica il sistema; le altre DLL di Microsoft sono il runtime di Visual C++.
 WINDOWS_SYSTEM_DLLS = ("ucrtbase.dll", "api-ms-win-")
+
+#: Mesa per Windows (D65-13, decisione del proprietario del 2026-12-17): mesa-dist-win 26.3.1, pacchetto
+#: ``mesa3d-26.3.1-release-msvc.7z`` (scaricato e controllato per SHA-256 dal workflow), cartella ``x64``. Al posto di
+#: ``opengl32sw.dll`` della ruota di PySide6 (Mesa 11.2.2, LLVM 3.6.2: niente OpenGL 4.1 core). ``opengl32.dll`` di
+#: Mesa diventa ``opengl32sw.dll`` (il nome che Qt carica con ``AA_UseSoftwareOpenGL``) e chiede ``libgallium_wgl.dll``
+#: (llvmpipe, LLVM 23.1.6 statico). Nome di origine → (nome nel pacchetto, SHA-256 del file, letta il 2026-12-17).
+MESA_VERSION = "26.3.1"
+MESA_FILES = {
+    "opengl32.dll": ("opengl32sw.dll", "2ae2472a335b400bbc0d16b99981feacb3a7653eb4add6f694ac0e6d6351bbb3"),
+    "libgallium_wgl.dll": ("libgallium_wgl.dll", "8f6a0670aaf73604ea0ad8241af583a4ebc21d8a0c112102fafe2bf7695ef6c4"),
+}
+#: Testo dentro ``libgallium_wgl.dll`` che identifica la versione (controllo W2).
+MESA_MARKER = b"Mesa 26.3.1 (git-f367ac0da2)"
 
 #: Moduli di ``keyring`` e delle loro librerie da includere per sistema (31, D65-1): PyInstaller non li vede, perché
 #: il 31 li importa per nome.
@@ -280,17 +295,43 @@ def make_icon(system: str) -> Path | None:
     return target
 
 
-def opengl32sw_binaries(system: str) -> list[tuple[str, str]]:
-    """Su Windows ``opengl32sw.dll`` della ruota di PySide6 (Mesa llvmpipe, D65-8) accanto alle DLL di Qt."""
+def stage_mesa(mesa_dir: Path | None, system: str) -> list[tuple[str, str]]:
+    """Su Windows le DLL di Mesa (D65-13) copiate in ``build/windows-linux/mesa`` con il nome del pacchetto, dopo il
+    controllo delle impronte (:data:`MESA_FILES`); voci ``binaries`` di PyInstaller nella radice di ``_internal``,
+    che è nel percorso di ricerca delle DLL dell'app (``SetDllDirectory`` e ``PATH`` di PyInstaller): lì Qt trova
+    ``opengl32sw.dll`` e questa trova ``libgallium_wgl.dll``. Su Linux nessuna (Mesa del sistema)."""
     if system != "Windows":
         return []
-    import PySide6
+    if mesa_dir is None:
+        raise BuildError("su Windows serve --mesa-dir con le DLL di Mesa per Windows (D65-13)")
+    target = BUILD / "mesa"
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir(parents=True)
+    entries = []
+    for source_name, (name, digest) in MESA_FILES.items():
+        source = Path(mesa_dir) / source_name
+        if not source.is_file():
+            raise BuildError(f"Mesa per Windows: manca {source}")
+        if sha256(source) != digest:
+            raise BuildError(f"Mesa per Windows: impronta di {source} diversa da quella fissata ({digest})")
+        shutil.copy2(source, target / name)
+        entries.append((str(target / name), "."))
+    return entries
 
-    path = Path(PySide6.__file__).resolve().parent / "opengl32sw.dll"
-    return [(str(path), "PySide6")] if path.is_file() else []
+
+def without_wheel_opengl32sw(binaries) -> list:
+    """Binari senza ``opengl32sw.dll`` della ruota di PySide6 (che l'hook di Qt di PyInstaller raccoglie da solo in
+    ``PySide6/``): al suo posto c'è quella di Mesa (D65-13), nella radice di ``_internal``. Voci ``(destinazione,
+    sorgente, tipo)``."""
+    def wheel_copy(dest: str) -> bool:
+        dest = dest.replace("\\", "/")
+        return dest.rsplit("/", 1)[-1].lower() == "opengl32sw.dll" and "/" in dest
+
+    return [e for e in binaries if not wheel_copy(e[0])]
 
 
-def spec_text(*, entry: Path, stage: Path, icon: Path | None, system: str) -> str:
+def spec_text(*, entry: Path, stage: Path, icon: Path | None, system: str,
+              mesa: list[tuple[str, str]] | None = None) -> str:
     """Specifica di PyInstaller ``onedir`` (A2), con i dati e le esclusioni del .app (60 §3.4, §3.5)."""
     datas = build_app.astrotwo_datas(ROOT) + [(str(stage / "licenses"), "licenses"),
                                               (str(stage / BUILD_INFO_NAME), ".")]
@@ -313,13 +354,15 @@ _spec.loader.exec_module(bwl)
 a = Analysis(
     [{str(entry)!r}],
     pathex=[{str(ROOT / "src")!r}],
-    binaries={opengl32sw_binaries(system)!r},
+    binaries={list(mesa or [])!r},
     datas=datas,
     hiddenimports=collect_submodules("astrotwo") + {HIDDEN_IMPORTS[system]!r},
     excludes={sorted(set(build_app.EXCLUDES) | set(HANDS_EXCLUDES))!r},
     noarchive=False,
 )
 a.binaries = [e for e in a.binaries if bwl.keep_entry(e[0], {system!r})]
+if {system!r} == "Windows":
+    a.binaries = bwl.without_wheel_opengl32sw(a.binaries)  # D65-13: solo opengl32sw.dll di Mesa
 if {system!r} == "Linux":
     a.binaries = bwl.prune_linux_binaries(a.binaries)  # D65-14
 a.datas = [e for e in a.datas if bwl.keep_entry(e[0], {system!r})]
@@ -443,12 +486,52 @@ def check_contents(folder: Path, system: str) -> Check:
 
 
 def check_opengl32sw(folder: Path, system: str) -> Check:
-    """W2 — su Windows ``opengl32sw.dll`` accanto alle DLL di Qt (ripiego software di D65-8)."""
+    """W2 — su Windows Mesa per Windows (D65-8, D65-13): una sola ``opengl32sw.dll`` e ``libgallium_wgl.dll`` nella
+    radice di ``_internal``, con le impronte fissate, e la versione di Mesa dentro ``libgallium_wgl.dll``."""
     if system != "Windows":
         return Check("W2_opengl32sw", "ok", "non applicabile: su Linux Mesa llvmpipe del sistema")
-    found = sorted(str(p.relative_to(folder)) for p in folder.rglob("opengl32sw.dll"))
-    return Check("W2_opengl32sw", "ok" if found else "failed",
-                 found or "opengl32sw.dll assente: D65-8 su Windows non funziona (includere Mesa per Windows)")
+    problems = []
+    for name, digest in MESA_FILES.values():
+        found = sorted(p.relative_to(folder).as_posix() for p in folder.rglob(name))
+        if found != [f"_internal/{name}"]:
+            problems.append({name: found or "assente"})
+        elif sha256(folder / "_internal" / name) != digest:
+            problems.append({name: "impronta diversa da quella fissata"})
+    gallium = folder / "_internal" / "libgallium_wgl.dll"
+    if gallium.is_file() and MESA_MARKER not in gallium.read_bytes():
+        problems.append({"libgallium_wgl.dll": f"versione diversa da Mesa {MESA_VERSION}"})
+    return Check("W2_opengl32sw", "failed" if problems else "ok",
+                 problems or f"Mesa {MESA_VERSION}: opengl32sw.dll e libgallium_wgl.dll in _internal")
+
+
+def check_gl_probe(executable: Path, folder: Path, system: str) -> Check:
+    """W7 — su Windows ``--gl-probe`` dentro il pacchetto (D65-13): con il disegno software di D65-8 il contesto
+    OpenGL è almeno 4.1 core, il renderer è llvmpipe e le DLL di Mesa caricate sono quelle del pacchetto. Piattaforma
+    ``windows`` di Qt (``offscreen`` non dà OpenGL su Windows). Su Linux non applicabile: Mesa del sistema, runner
+    senza schermo."""
+    if system != "Windows":
+        return Check("W7_gl_probe", "ok", "non applicabile: su Linux Mesa llvmpipe del sistema")
+    with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as out:
+        report_file = Path(out) / "gl-probe.json"
+        env = {**clean_environment(Path(home)), "QT_QPA_PLATFORM": "windows"}
+        result = run([executable, "--gl-probe", "--report-file", report_file], cwd=executable.parent, env=env,
+                     timeout=600, check=False)
+        payload = _json_payload(result, report_file)
+    return gl_probe_check(result.returncode, payload, folder,
+                          {"exit": result.returncode, "stdout": result.stdout[-2000:], "stderr": result.stderr[-2000:]})
+
+
+def gl_probe_check(returncode: int, payload: dict | None, folder: Path, failure: object = None) -> Check:
+    """Esito di W7 dal rapporto di ``--gl-probe``: riuscito, almeno 4.1 core, software, DLL di Mesa dal pacchetto."""
+    if payload is None:
+        return Check("W7_gl_probe", "failed", failure)
+    inside = folder.resolve()
+    modules = payload.get("modules") or {}
+    wrong = {name: modules.get(name) for name in ("opengl32sw.dll", "libgallium_wgl.dll")
+             if not modules.get(name) or not Path(modules[name]).resolve().is_relative_to(inside)}
+    ok = returncode == 0 and bool(payload.get("ok")) and not wrong
+    return Check("W7_gl_probe", "ok" if ok else "failed",
+                 payload if ok else {"report": payload, "DLL di Mesa mancanti o fuori dal pacchetto": wrong})
 
 
 def check_self(executable: Path, extra_env: Mapping[str, str] | None = None) -> Check:
@@ -591,11 +674,14 @@ def _dpkg(path: str) -> dict | None:
 def classify_native(relative: str, system: str, runtime: set[str], wheel_by_path: dict[str, str],
                     wheel_by_name: dict[str, set[str]], python_names: set[str], dpkg=_dpkg) -> dict:
     """Origine di una libreria del pacchetto: ``wheel`` (con il pacchetto Python), ``python``, ``microsoft``,
-    ``system`` (Ubuntu, con il pacchetto e il ``copyright``) oppure ``unknown`` (W6 fallisce)."""
+    ``mesa`` (Mesa per Windows, D65-13), ``system`` (Ubuntu, con il pacchetto e il ``copyright``) oppure ``unknown``
+    (W6 fallisce)."""
     inner = relative.split("/", 1)[1] if relative.startswith("_internal/") else relative
     name = inner.rsplit("/", 1)[-1]
     if system == "Windows" and name.lower().startswith(MICROSOFT_RUNTIME):
         return {"file": relative, "origin": "microsoft"}
+    if system == "Windows" and inner in {n for n, _ in MESA_FILES.values()}:
+        return {"file": relative, "origin": "mesa"}
     owner = wheel_by_path.get(inner)
     owners = {owner} if owner else wheel_by_name.get(name, set())
     if len(owners) == 1:
@@ -631,6 +717,7 @@ def native_section(inventory: list[dict]) -> str:
     origin_text = {"wheel": "ruota Python {package} (licenza nella voce del pacchetto, sopra)",
                    "python": "Python (voce «Python (CPython, python-build-standalone)», sopra)",
                    "microsoft": "runtime di Microsoft (voce «Runtime di Microsoft Visual C++», sopra)",
+                   "mesa": "Mesa per Windows di mesa-dist-win (voce «Mesa llvmpipe per Windows», sopra)",
                    "system": "Ubuntu 22.04: pacchetto {package} {version} (sorgente {source} {source_version}, sotto)"}
     lines = ["", "", NATIVE_SECTION, "=" * len(NATIVE_SECTION), "",
              f"{len(inventory)} file. Ognuno con la sua origine; le librerie di sistema di Ubuntu sono incluse senza "
@@ -700,12 +787,13 @@ def extract(package: Path, into: Path) -> Path:
 
 
 def check_package(package: Path, system: str) -> list[Check]:
-    """W1–W4 sul pacchetto scompattato in una cartella nuova (non sulla cartella di PyInstaller)."""
+    """W1–W7 sul pacchetto scompattato in una cartella nuova (non sulla cartella di PyInstaller)."""
     with tempfile.TemporaryDirectory(prefix="astrotwo-package-") as tmp:
         folder = extract(package, Path(tmp))
         executable = folder / (f"{APP_NAME}.exe" if system == "Windows" else APP_NAME)
         checks = [check_contents(folder, system), check_opengl32sw(folder, system), check_no_hands(folder, executable),
-                  check_native_licenses(folder, system), check_self(executable), check_smoke_profile(executable)]
+                  check_native_licenses(folder, system), check_self(executable), check_smoke_profile(executable),
+                  check_gl_probe(executable, folder, system)]
     for check in checks:
         check.name = f"{check.name} ({package.name})"
     return checks
@@ -752,7 +840,8 @@ def build(args: argparse.Namespace) -> int:
     entry = BUILD / "launch.py"
     entry.write_bytes(b"import sys\n\nfrom astrotwo.app_bundle import main\n\nsys.exit(main())\n")
     spec = BUILD / f"{APP_NAME}-{tag}.spec"
-    spec.write_bytes(spec_text(entry=entry, stage=stage, icon=icon, system=system).encode("utf-8"))
+    mesa = stage_mesa(args.mesa_dir, system)
+    spec.write_bytes(spec_text(entry=entry, stage=stage, icon=icon, system=system, mesa=mesa).encode("utf-8"))
     folder = run_pyinstaller(spec)
     report.steps.append({"pyinstaller": str(folder.relative_to(ROOT))})
     inventory = add_native_licenses(folder, system)
@@ -791,6 +880,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="appimagetool per l'AppImage (solo Linux; senza, solo il .tar.gz)")
     parser.add_argument("--appimage-runtime", type=Path, metavar="PERCORSO",
                         help="runtime statico dell'AppImage (type2-runtime) fissato dal workflow")
+    parser.add_argument("--mesa-dir", type=Path, metavar="CARTELLA",
+                        help="solo Windows: cartella x64 di mesa-dist-win estratta dal workflow (D65-13)")
     args = parser.parse_args(argv)
     try:
         return build(args)

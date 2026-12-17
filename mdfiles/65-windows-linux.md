@@ -19,6 +19,14 @@
 > sui runner fino al verde, licenze complete dei pacchetti, nessun controllo con le mani su Windows e Linux (**D65-12**,
 > decisa), chiavi API provate sui runner, documenti. Restano valide D65-1…D65-5, D65-7…D65-10; **D65-11 decisa**
 > (nessuna firma per Windows e Linux nella 1.1). Megatest in UTM e rilascio 1.1: sprint **W4**. Dettagli in §3.11.
+>
+> Sprint **W4a** (2026-12-17, decisioni del proprietario del 2026-12-17): `windows-linux` unito a `main` (avanzamento
+> semplice) e spinto; versione **1.1.0** per macOS, Windows e Linux (anche un nuovo `.dmg`, stesso codice: la regola
+> «la versione Mac 1.0 non si tocca» del W1 vale fino alla 1.0); **D65-6** decisa (a), **D65-13** decisa (b) (Mesa
+> recente nel pacchetto Windows), **D65-15** decisa con una condizione (Astropy 8.0.3 solo con la suite verde sui tre
+> sistemi e la validazione dei profili senza valori cambiati); niente controllo con le mani nella 1.1 (D65-12);
+> regola di stop dopo il candidato 1.1.0 (`63` §3.1, lista «1.1.1»). Niente tag né release (sprint W4b, dopo il
+> megatest del proprietario). Dettagli in §3.12.
 
 ## 2. Scopo
 
@@ -295,6 +303,48 @@ merge su `main` deciso dal proprietario. Nessuna release, tag, versione o `.dmg`
    La versione nei nomi è ancora 1.0.0: la 1.1 si fissa nel W4. Inventario: Windows 225 librerie (189 delle ruote, 25
    del Python, 11 di Microsoft), Linux 265 (230 delle ruote, 1 del Python, 34 di Ubuntu).
 
+### 3.12 Sprint W4a: candidato 1.1.0 (2026-12-17)
+
+1. **Unione su `main`.** `windows-linux` (`f3db13a`) unito a `main` con un avanzamento semplice (`main` era il punto
+   di partenza `836aa99`, nessun commit in più) e spinto; `tests.yml` sui tre sistemi su `main` (esito al punto 7).
+2. **Mesa per Windows (D65-13 (b)).** Nel pacchetto Windows, al posto di `opengl32sw.dll` della ruota di PySide6
+   (Mesa 11.2.2, LLVM 3.6.2, P28): **mesa-dist-win 26.3.1**, build MSVC, cartella `x64` di
+   `mesa3d-26.3.1-release-msvc.7z` (URL e SHA-256 `64e84cf1…b3f1` fissati nel job `windows` del workflow, uguale
+   all'impronta pubblicata da GitHub). `opengl32.dll` di Mesa diventa `opengl32sw.dll` (il nome che Qt carica con
+   `AA_UseSoftwareOpenGL`) e chiede `libgallium_wgl.dll` (llvmpipe con LLVM 23.1.6 statico; «Mesa 26.3.1
+   (git-f367ac0da2)» letto dalla DLL); nessuna delle due chiede il runtime di Visual C++. Le due DLL vanno nella
+   **radice di `_internal`** (nel percorso di ricerca delle DLL dell'app: `SetDllDirectory` e `PATH` di PyInstaller),
+   non in `_internal/PySide6/`, dove una `LoadLibrary` semplice di Qt non guarda; la copia della ruota raccolta
+   dall'hook di Qt di PyInstaller si toglie (`without_wheel_opengl32sw`). Lo script controlla le impronte delle due
+   DLL (`MESA_FILES`) prima di PyInstaller (`--mesa-dir`, obbligatorio su Windows).
+   **Driver:** mesa-dist-win sceglie da solo GLonD3D12 quando trova `dxil.dll`, e GLonD3D12 arriva solo a OpenGL 3.3
+   core (manuale di mesa-dist-win 26.3.1): il ripiego software di Windows (41, D65-8) imposta
+   `GALLIUM_DRIVER=llvmpipe` (OpenGL 4.5 core), se l'utente non l'ha già impostata (`WINDOWS_GALLIUM_DRIVER`).
+   **Controlli:** W2 riscritto (una sola `opengl32sw.dll` e `libgallium_wgl.dll` nella radice di `_internal`, con le
+   impronte fissate e la versione dentro la DLL); nuovo **W7** (`--gl-probe` del 60 nel pacchetto scompattato, con la
+   piattaforma `windows` di Qt sul runner: contesto con lo stesso formato del cielo, almeno **4.1 core**, renderer
+   software, DLL di Mesa caricate dal pacchetto, lette con `GetModuleFileNameW`). Su Linux W2 e W7 non applicabili
+   (Mesa del sistema). Origine `mesa` nell'inventario delle librerie native (W6).
+   **Licenze:** voce «Mesa llvmpipe per Windows» con i testi di Mesa 26.3.1 (`docs/license.rst` e `licenses/`: MIT,
+   Apache-2.0, SGI-B-2.0, BSL-1.0; i file GPL dei sorgenti sono intestazioni del kernel Linux e driver per Linux, non
+   compilati per Windows), LLVM 23.1.6 (Apache-2.0 WITH LLVM-exception), DirectX-Headers 1.619.1 (MIT, driver d3d12
+   dentro la DLL) e mesa-dist-win (MIT); provenienza e SHA-256 in `scripts/licenses/windows/README.md`; tolti i testi
+   di Mesa 11.2.2 e LLVM 3.6.2. `SOURCES.txt` di Windows con il sorgente di Mesa 26.3.1 (`archive.mesa3d.org`,
+   SHA-256), il pacchetto e il tag di mesa-dist-win e il sorgente di LLVM 23.1.6.
+3. **Astropy 8.0.3 (D65-15).** `uv.lock`: Astropy 8.0.1 → 8.0.3 e, perché 8.0.3 chiede `astropy-iers-data ≥
+   0.2026.10.19`, `astropy-iers-data` 0.2026.10.5.1.0.7 → 0.2026.12.14.0.39.43; `pyproject.toml` `astropy>=8.0.3`;
+   `THIRD_PARTY_LICENSES` della radice rigenerato (solo le due versioni). Correzione solo Windows di P24 tolta
+   (`src/astrotwo/core/astropy_windows.py` e il suo caricamento in `astrotwo.core`); `tests/core/test_astropy_windows.py`
+   sostituito da `tests/core/test_votable_long_null.py`, che prova su **ogni sistema**, runner Windows compreso, che
+   Astropy stesso legge la risposta vera di SIMBAD registrata e un `BINARY2` sintetico con i valori estremi (stesso
+   numero di test: 2). Confronti per la condizione di D65-15 al punto 7.
+4. **Versione 1.1.0** (`63` passi 3–5): `pyproject.toml` (build 10), `src/astrotwo/__init__.py`, `CITATION.cff`
+   (`date-released` = giorno del commit della versione; `doi` = DOI «concept» di tutte le versioni finché Zenodo non
+   dà quello della 1.1.0, passo 14); `.zenodo.json` senza versione (invariato). Nomi dei pacchetti con 1.1.0.
+5. **Documenti per gli utenti:** `README.md` e `docs/installation.md` per macOS, Windows e Linux (non più «coming in
+   1.1»; Mesa 26.3.1 su Windows). Guida al megatest per il proprietario: `docs/megatest-1.1.md` (`62` §3.16, §3.17).
+6. **Niente mani** (D65-12) e **niente tag né release** (W4b).
+
 ## 4. Cosa NON fa
 
 - Non cambia niente su macOS: nessun comportamento nuovo, nessun nuovo `.dmg`, la 1.0 resta quella del build 9.
@@ -304,6 +354,8 @@ merge su `main` deciso dal proprietario. Nessuna release, tag, versione o `.dmg`
 - Non fa il push del workflow, non crea tag né release.
 - Nel W3 non porta il controllo con le mani su Windows e Linux (D65-12), non unisce `windows-linux` né `gesti-mani` a
   `main`, non fa il megatest in UTM né il rilascio 1.1 (sprint W4), non aggiorna Astropy (D65-15).
+- Nel W4a non tocca `gesti-mani`, non crea tag né release (W4b, dopo il megatest del proprietario), non porta il
+  controllo con le mani in nessun sistema della 1.1.
 
 ## 5. Livello e dipendenze
 
@@ -331,12 +383,16 @@ merge su `main` deciso dal proprietario. Nessuna release, tag, versione o `.dmg`
   `astrotwo.ui.sky_renderer_gl.opengl_choice`, `apply_software_opengl`, `is_software_renderer`, `SOFTWARE_GL_KEY`,
   `SOFTWARE_GL_ENV`; `scripts/export_fingerprints.py` (`fingerprints()`, `write_case(folder)`, `--output`,
   `--compare`).
-- W3: `astrotwo.core.astropy_windows.apply(os_name=None) -> bool`, `AFFECTED`; `astrotwo.core.cache.SQLITE_LOCK_TIMEOUT`;
+- W3: `astrotwo.core.cache.SQLITE_LOCK_TIMEOUT` (`astrotwo.core.astropy_windows` tolto nel W4a, D65-15);
   `astrotwo.app_bundle.sources_text(info, system=None)`, `PACKAGE_EXTRA_SOURCES`; in `scripts/build_windows_linux.py`
   `check_no_hands`, `check_native_licenses`, `native_inventory`, `add_native_licenses`, `prune_linux_binaries`,
   `HANDS_EXCLUDES`, `LINUX_EXCLUDED_LIBS`, `WINDOWS_SYSTEM_DLLS`; in `scripts/third_party_licenses.py`
   `PACKAGE_PYTHON`, `PACKAGE_PYTHON_LICENSES`, `QT_PLATFORM_NOTICES`; input `pytest_args` di `tests.yml` e
   `skip_tests` di `build-windows-linux.yml`.
+- W4a: `astrotwo.app_bundle.gl_probe() -> dict` e opzione `--gl-probe` dell'avvio (60);
+  `astrotwo.ui.sky_renderer_gl.WINDOWS_GALLIUM_DRIVER`; in `scripts/build_windows_linux.py` `MESA_VERSION`,
+  `MESA_FILES`, `MESA_MARKER`, `stage_mesa`, `without_wheel_opengl32sw`, `check_gl_probe`, `gl_probe_check`, opzione
+  `--mesa-dir`; variabili `MESA_URL`, `MESA_SHA256` del job `windows` di `build-windows-linux.yml`.
 
 ## 8. Librerie e standard di riferimento
 
@@ -408,8 +464,16 @@ Non applicabile: nessuno strumento nuovo; P5 rafforza solo la riduzione dei perc
   (`test_prune_linux_binaries_d65_14`).
 - **T13** (W3, runner) Chiavi API nell'archivio vero del sistema e mai in file (`tests/test_keys_os_store.py`: Windows,
   Linux con GNOME Keyring, Linux senza Secret Service).
-- **T14** (W3) Correzioni solo Windows provate sul Mac contro il comportamento di riferimento: Astropy
-  (`tests/core/test_astropy_windows.py`), lucchetto della cache (`test_sqlite_lock_timeout_per_system`).
+- **T14** (W3) Correzioni solo Windows provate sul Mac contro il comportamento di riferimento: lucchetto della cache
+  (`test_sqlite_lock_timeout_per_system`). Dal W4a la lettura dei VOTable con `long` e null a 64 bit si prova su ogni
+  sistema senza correzioni (`tests/core/test_votable_long_null.py`, D65-15).
+- **T15** (W4a, runner) Mesa per Windows (D65-13): **W2** e **W7** sul `.zip` scompattato (contesto OpenGL software
+  almeno 4.1 core con le DLL del pacchetto); sul Mac `test_build_workflow_pins_mesa_for_windows`,
+  `test_stage_mesa_checks_files_and_digests`, `test_wheel_opengl32sw_removed`, `test_w2_mesa_files`,
+  `test_w7_gl_probe_report`, `test_gl_probe_option`, `test_apply_software_opengl` (`GALLIUM_DRIVER`), licenze in
+  `test_package_file_per_system`.
+- **T16** (W4a) Astropy 8.0.3 (D65-15): suite verde sui tre runner; profili con le risposte registrate identici
+  (valori) con 8.0.1 e 8.0.3; validazione di rete dei profili (`scripts/validate_profiles.py`) senza valori cambiati.
 
 ## 13. Decisioni aperte
 
@@ -417,8 +481,12 @@ Non applicabile: nessuno strumento nuovo; P5 rafforza solo la riduzione dei perc
 (a) su `ubuntu-22.04` con `.tar.gz`, D65-5 (a), D65-7 (a), D65-8 (b), D65-9 come proposto, D65-10 (a).
 **Decise dal proprietario il 2026-12-16 (sprint W3):** D65-11 (a) nessuna firma per Windows e Linux nella 1.1; D65-12
 (brief del W3) controllo con le mani solo macOS; D65-14 (a) e D65-16 (a) durante lo sprint, come nel consiglio.
-**Aperte:** D65-6, D65-13 (prova nel W4, decisione del proprietario del 2026-12-16), D65-15. La tabella resta come
-memoria delle proposte.
+**Decise dal proprietario il 2026-12-17 (sprint W4a):** D65-6 (a) (Windows 11 ARM con l'app x64 nell'emulazione di
+Windows e Ubuntu 24.04 x86_64 emulato); D65-13 (b) (Mesa recente di mesa-dist-win nel pacchetto Windows, versione e
+SHA-256 fissate, licenze; deve dare OpenGL 4.1 in software: §3.12 punto 2); D65-15 Astropy 8.0.3 nella 1.1 **solo** se
+la suite è verde sui tre sistemi e la validazione dei profili non cambia nessun valore, e allora senza la correzione
+solo Windows; altrimenti resta 8.0.1, scritto qui (§3.12 punti 3 e 7).
+**Aperte:** nessuna. La tabella resta come memoria delle proposte.
 
 | ID | Domanda | Proposte | Consiglio |
 |---|---|---|---|
@@ -447,3 +515,4 @@ memoria delle proposte.
 | 2026-11-16 | Claude Code | **Sprint W2a** (brief del proprietario del 2026-11-16): D65-1, 2, 3, 4, 5, 7, 8, 9, 10 decise come nel consiglio (D65-6 aperta). Correzioni senza cambi su macOS (§3.7): chiavi per sistema (31), cartelle per sistema (04, 25, 40), OpenGL di ripiego dichiarato (41), scorciatoie (40), testi della chiave (40, 44). Identità dei byte (§3.8): `scripts/export_fingerprints.py`, impronte di riferimento, test T9 e job `fingerprints` del workflow `tests`. Stati P1, P6, P10–P13, P15, P16 → W2. Stato del file: bozza. |
 | 2026-11-16 | Claude Code | **Sprint W2b:** §3.9 pacchetti (workflow manuale `build-windows-linux.yml`, `scripts/build_windows_linux.py`, `.zip` di Windows, AppImage e `.tar.gz` di Linux su `ubuntu-22.04`, `.sha256`, controlli W1–W4 sui pacchetti scompattati, autocontrollo per sistema e `--report-file` nel 60, licenze per pacchetto con le componenti da completare); §3.10 megatest W1–W16 nella `62` §3.16; `docs/installation.md` per Windows e Linux con i limiti; P7, P8, P9, P18, P21 → W2b; T7, T8. Stato del file: bozza. |
 | 2026-12-16 | Claude Code | **Sprint W3** (decisioni del proprietario del 2026-12-16; branch `windows-linux`): nota in testa, §3.2 P24–P34, nuova §3.11 (workflow veri, correzioni, licenze complete con inventario delle librerie native e W6, D65-14, Universal CRT, niente mani con W5, chiavi sui runner), §4, §7, §12 T11–T14, §13 D65-11/12/14/16 decise e D65-13, D65-15 aperte. Esiti dei runner e artefatti nel report dello sprint e in `panoramica.md`. Stato del file: bozza. |
+| 2026-12-17 | Claude Code | **Sprint W4a** (decisioni del proprietario del 2026-12-17): nota in testa, nuova §3.12 (unione su `main`, Mesa 26.3.1 per Windows con W2 riscritto e nuovo W7, Astropy 8.0.3 senza la correzione solo Windows, versione 1.1.0, documenti, guida al megatest), §4, §7, §12 T14–T16, §13 D65-6, D65-13, D65-15 decise. Stato del file: bozza. |

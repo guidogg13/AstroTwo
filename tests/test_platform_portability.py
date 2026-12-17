@@ -341,6 +341,7 @@ def test_opengl_choice_and_software_renderers():
 
 
 def test_apply_software_opengl(monkeypatch):
+    monkeypatch.delenv("GALLIUM_DRIVER", raising=False)
     from PySide6.QtCore import QCoreApplication, Qt
 
     from astrotwo.ui import sky_renderer_gl as gl
@@ -353,9 +354,14 @@ def test_apply_software_opengl(monkeypatch):
     gl.apply_software_opengl("Linux")
     assert os.environ["LIBGL_ALWAYS_SOFTWARE"] == "1" and calls == []
     monkeypatch.delenv("LIBGL_ALWAYS_SOFTWARE")
+    assert "GALLIUM_DRIVER" not in os.environ
     gl.apply_software_opengl("Windows")
     assert calls == [(Qt.ApplicationAttribute.AA_UseSoftwareOpenGL, True)]
     assert "LIBGL_ALWAYS_SOFTWARE" not in os.environ
+    assert os.environ["GALLIUM_DRIVER"] == "llvmpipe"  # D65-13: mai GLonD3D12 (solo OpenGL 3.3 core)
+    monkeypatch.setenv("GALLIUM_DRIVER", "softpipe")  # una scelta dell'utente resta
+    gl.apply_software_opengl("Windows")
+    assert os.environ["GALLIUM_DRIVER"] == "softpipe"
 
 
 def test_configure_opengl_reads_nothing_on_macos(monkeypatch):
