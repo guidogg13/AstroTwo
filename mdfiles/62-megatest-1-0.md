@@ -225,11 +225,15 @@ che si legge tutto (U3); nome **AstroTwo** nella barra dei menu (L5).
 Aggiunta nello sprint W2 (2026-11-16, `65` §3.10); dal 2026-12-16 (decisione del proprietario nel brief del W3) il
 megatest in UTM e il rilascio 1.1 sono lo sprint **W4**. Aggiornata nel W3 con gli esiti dei runner (`65` §3.11):
 W3 con Mesa 11.2.2 su Windows (D65-13), W12 con il messaggio vero, W16 con l'inventario delle librerie, nuove W17
-(niente mani) e W18 (Linux senza tema GTK, D65-14). Si fa sui pacchetti scaricati dagli artefatti del
+(niente mani) e W18 (Linux senza tema GTK, D65-14). **Sprint W4a (decisioni del proprietario del 2026-12-17):**
+D65-6 decisa come (a) (le due VM qui sotto), D65-13 decisa come (b) (Mesa 26.3.1 di mesa-dist-win nel pacchetto
+Windows: W3 diventa una prova con il cielo atteso), versione **1.1.0** per macOS, Windows e Linux. **Guida passo per
+passo per il proprietario** (creazione delle VM in UTM, copia dei pacchetti, prove in ordine con una casella ciascuna,
+prova rapida del `.dmg`): `docs/megatest-1.1.md`. Si fa sui pacchetti scaricati dagli artefatti del
 workflow manuale `build-windows-linux` (non sul `.dmg`), in due macchine virtuali UTM sul Mac: **Windows 11 ARM**
 (AstroTwo x86_64 nell'emulazione di Windows) e **Ubuntu 24.04 x86_64 emulato** (QEMU). Prove brevi: il resto è già
 coperto dalle prove automatiche sui runner (test di default, impronte dei file di dati, autocontrollo e prova di fumo
-dentro i pacchetti). Il proprietario sceglie la configurazione delle VM (D65-6, ancora aperta).
+dentro i pacchetti, e dal W4a il contesto OpenGL software 4.1 core su Windows, controllo W7 del workflow).
 
 **Limiti delle VM, da scrivere nel resoconto:** nessuna GPU con OpenGL 4.1 → il cielo si vede solo col **disegno
 software** (D65-8: lento, la fluidità non si giudica qui); emulazione x86_64 lenta (tempi di avvio e di risposta non
@@ -241,7 +245,7 @@ Mac (i servizi giù valgono come per il megatest della 1.0).
 |---|---|---|
 | W1 | Windows: scaricare lo `.zip` e il `.sha256`, controllare l'impronta in PowerShell (`docs/installation.md`) | Le due impronte coincidono |
 | W2 | Windows: **Extract All…** in una cartella dell'utente, doppio clic su `AstroTwo.exe` | SmartScreen «Windows protected your PC» → **More info → Run anyway**; nessuna richiesta di diritti di amministratore; finestra di AstroTwo |
-| W3 | Windows: primo avvio nella VM | Messaggio `GL_UNAVAILABLE` e «dal prossimo avvio … OpenGL software» (o subito il disegno software, se Qt lo sceglie da solo); dopo il riavvio il cielo si vede, con «OpenGL di ripiego in uso (llvmpipe …)» nei messaggi e nella barra di stato. **Attenzione (W3):** `opengl32sw.dll` di PySide6 6.11.3 è Mesa 11.2.2 (LLVM 3.6.2), che probabilmente arriva solo a OpenGL 3.3 core: se dopo il riavvio compare `GL_SOFTWARE` `software_failed` o `GL_UNAVAILABLE`, annotare versione e messaggio per **D65-13** (non è un KO della 1.1 finché D65-13 non è decisa) |
+| W3 | Windows: primo avvio nella VM | Messaggio `GL_UNAVAILABLE` e «dal prossimo avvio … OpenGL software» (o subito il disegno software, se Qt lo sceglie da solo); dopo il riavvio **il cielo si vede**, con «OpenGL di ripiego in uso (llvmpipe …)» nei messaggi e nella barra di stato; annotare il renderer (atteso `llvmpipe (LLVM 23.1.6, …)`: Mesa 26.3.1 di mesa-dist-win nel pacchetto, D65-13 decisa il 2026-12-17). Il cielo che non si vede dopo il riavvio (`software_failed` o `GL_UNAVAILABLE`) è un **KO bloccante** |
 | W4 | Windows: *Go to* `M 45`, **Catalog in view…** Gaia DR3, clic su una stella | Survey e catalogo come su macOS; scheda della sorgente con i valori |
 | W5 | Windows: profilo di `51 Peg`, poi **Export…** ECSV e PDF in `Documenti` | Cinque sezioni fino a «Done»; file scritti; l'ECSV si apre in Blocco note con a capo corretti e caratteri non ASCII leggibili |
 | W6 | Windows: scorciatoie **F11**, **Ctrl+Shift+N**, **Ctrl+Shift+A**, **Ctrl+,** | Schermo intero, modo notte, assistente, impostazioni; nessuna scorciatoia presa dal sistema |
@@ -254,9 +258,17 @@ Mac (i servizi giù valgono come per il megatest della 1.0).
 | W13 | Linux: `ls ~/.cache/astrotwo ~/.local/share/astrotwo` dopo W10–W11 | Cartelle presenti; nessuna `~/Library` |
 | W14 | Linux: avvio dal `.tar.gz` scompattato (`./AstroTwo/AstroTwo`) | Come W9 |
 | W15 | Una sessione salvata su macOS con un file aperto, aperta su Windows | Errore dichiarato (`file_unreadable` / `path_not_absolute`), nessun crash: limite documentato (D65-10) |
-| W16 | Licenze: **Help → Licenses…** su Windows e su Linux | `THIRD_PARTY_LICENSES` del pacchetto (con `pywin32-ctypes` su Windows, `SecretStorage` su Linux), in fondo l'inventario delle librerie native (su Linux con il pacchetto di Ubuntu e il sorgente esatto); `SOURCES.txt` senza `.dmg` né `AstroTwo.app`; nessuna componente «da completare» (D65-7) |
+| W16 | Licenze: **Help → Licenses…** su Windows e su Linux | `THIRD_PARTY_LICENSES` del pacchetto (con `pywin32-ctypes` e «Mesa llvmpipe per Windows», Mesa 26.3.1 e LLVM 23.1.6, su Windows; `SecretStorage` su Linux), in fondo l'inventario delle librerie native (su Linux con il pacchetto di Ubuntu e il sorgente esatto); `SOURCES.txt` senza `.dmg` né `AstroTwo.app`; nessuna componente «da completare» (D65-7) |
 | W17 | Windows e Linux: barra degli strumenti e menu | Nessun pulsante né voce del controllo con le mani (D65-12: solo macOS, solo sul branch `gesti-mani`); il controllo W5 dei pacchetti l'ha già verificato sui file |
 | W18 | Linux: **File → Open…** e un dialogo qualunque | Stile di Qt (Fusion) e, se c'è, il dialogo dei file del portale del desktop; nessun errore per il tema GTK mancante (D65-14); AstroTwo parte anche su Ubuntu 24.04 con la `libstdc++` del sistema |
+
+### 3.17 Prova rapida del `.dmg` 1.1.0 (K, sprint W4)
+
+Aggiunta nello sprint W4a (decisione del proprietario del 2026-12-17: un nuovo `.dmg` 1.1.0 per macOS, stesso codice
+della 1.0 con Astropy 8.0.3, D65-15). Non si rifà tutto il megatest della 1.0: il codice per macOS non cambia e i
+controlli V1–V10 del build e i test lo coprono. Prove K1–K7 in `docs/megatest-1.1.md` §5: impronta, installazione
+con «Apri comunque», About 1.1.0, cielo e catalogo, profilo di 51 Peg con l'export ECSV, licenze con `astropy 8.0.3` e
+nessun pulsante del controllo con le mani, chiave del Portachiavi della 1.0 ancora letta.
 
 ## 4. Cosa NON fa
 
@@ -427,3 +439,4 @@ build 8):
 | 2026-11-16 | Claude Code | **Sprint W2b (Windows e Linux):** nuova §3.16 «Windows e Linux nelle macchine virtuali UTM (W)», prove W1–W16 per il W3 sui pacchetti del workflow `build-windows-linux`, con i limiti delle VM (OpenGL solo software, emulazione lenta, niente HiDPI vero). Le prove per macOS e la 1.0 non cambiano. Stato: bozza. |
 | 2026-11-17 | Claude Code | **Sprint D15a (decisioni del proprietario del 2026-11-15):** **approvato dal proprietario** (stato `approvato`). Megatest **superato** sul build 9: parte a mano fatta da Guido, tutte le prove ok tranne tre non fatte per Gaia e CDS giù («Aperture», I4, profilo di TRAPPIST-1 dall'assistente); un problema non bloccante (righe lunghe tagliate nel pannello dell'assistente) nella lista «1.0.1»; esito in `docs/megatest-runs/1.0.0.md`. D62-5 cambiata: immagini dopo la 1.0, riferimenti tolti dal README, voce nella lista «1.0.1». La §3.16 (W, Windows e Linux) resta per la 1.1. |
 | 2026-12-16 | Claude Code | **Sprint W3 (decisioni del proprietario del 2026-12-16):** §3.16 rinominata «sprint W4» (megatest in UTM e rilascio 1.1 nel W4); W3 con Mesa 11.2.2 di `opengl32sw.dll` (D65-13 aperta), W12 con `KEYCHAIN_UNAVAILABLE` e le prove sui runner, W16 con l'inventario delle librerie native e `SOURCES.txt` per sistema (D65-7 completata); nuove W17 (niente mani, D65-12) e W18 (Linux senza tema GTK né `libstdc++` nel pacchetto, D65-14). Stato invariato. |
+| 2026-12-17 | Claude Code | **Sprint W4a (decisioni del proprietario del 2026-12-17; modifica di un file approvato chiesta dal proprietario nel brief del W4a, punto g):** §3.16 con D65-6 (a) e D65-13 (b) decise, W3 con il cielo atteso (Mesa 26.3.1, KO bloccante se non si vede), W16 con Mesa 26.3.1, rimando alla guida `docs/megatest-1.1.md`; nuova §3.17 prova rapida del `.dmg` 1.1.0 (K1–K7). Stato `approvato` invariato. |

@@ -1,8 +1,8 @@
 # Installing AstroTwo
 
-AstroTwo 1.0 is for macOS. **Windows and Linux: coming in 1.1** (no download yet). The instructions for them are below, ready for that version ([Windows](#windows), [Linux](#linux)), with their [limits](#limits-on-windows-and-linux).
+AstroTwo 1.1 is for macOS, **Windows** and **Linux**. Below: macOS first, then [Windows](#windows) and [Linux](#linux), with their [limits](#limits-on-windows-and-linux).
 
-## Requirements
+## Requirements (macOS)
 
 - **macOS 15 (Sequoia) or later**
 - **Apple silicon** (M1 or later). Intel Macs are not supported.
@@ -49,7 +49,7 @@ The `.sha256` file holds the SHA-256 checksum of the `.dmg` as published with th
 
 ### First launch: AstroTwo is not signed by Apple
 
-**Version 1.0 is not signed with an Apple Developer ID and is not notarized by Apple.** The app has only an *ad hoc* signature: macOS can check that the app was not changed after it was built, but Apple has not checked the developer or scanned the app. This is a choice of the project for the first version: signing and notarization need a paid Apple Developer account, and they will come in a later version. Until then, macOS blocks the first launch of the downloaded app, and you allow it once by hand.
+**AstroTwo for macOS (1.0 and 1.1) is not signed with an Apple Developer ID and is not notarized by Apple.** The app has only an *ad hoc* signature: macOS can check that the app was not changed after it was built, but Apple has not checked the developer or scanned the app. This is a choice of the project for the first version: signing and notarization need a paid Apple Developer account, and they will come in a later version. Until then, macOS blocks the first launch of the downloaded app, and you allow it once by hand.
 
 **Before you allow it, check the download** with its SHA-256 checksum ([Verify the download](#verify-the-download)). The checksum is how you know that the app is exactly the one published on the Releases page. Do not open an AstroTwo `.dmg` whose checksum does not match.
 
@@ -65,8 +65,6 @@ AstroTwo starts. From then on it opens normally with a double-click. You need to
 On macOS 15 and later, Control-clicking the app and choosing **Open** no longer skips this check: use **Open Anyway** in System Settings as above.
 
 ## Windows
-
-*Coming in 1.1. Not yet published: there is no Windows or Linux download for 1.0.*
 
 Requirements: **Windows 10 or 11, 64-bit (x86_64)**. On Windows 11 on ARM the x86_64 package runs through Windows' built-in emulation. Graphics with **OpenGL 4.1** for the sky view; without it, see [Limits](#limits-on-windows-and-linux).
 
@@ -89,8 +87,6 @@ Requirements: **Windows 10 or 11, 64-bit (x86_64)**. On Windows 11 on ARM the x8
 To uninstall, delete the extracted folder. To remove the data too, delete `%LOCALAPPDATA%\AstroTwo\`; API keys can be deleted from the assistant settings or in *Credential Manager → Windows Credentials* (entries `dev.pages.astrotwo.ai`).
 
 ## Linux
-
-*Coming in 1.1. Not yet published: there is no Windows or Linux download for 1.0.*
 
 Requirements: **64-bit x86_64 Linux with glibc 2.35 or later** (for example Ubuntu 22.04, Debian 12, Fedora 36, RHEL 9 and later), an X11 or Wayland desktop. Two packages with the same content:
 
@@ -124,7 +120,7 @@ To uninstall, delete the AppImage or the folder. To remove the data too, delete 
 ## Limits on Windows and Linux
 
 - **Only x86_64.** There is no native package for Windows on ARM or Linux on ARM: some scientific libraries AstroTwo uses are not available for those systems yet.
-- **Software OpenGL fallback.** The sky view needs OpenGL 4.1. In virtual machines, remote desktops or with old drivers it may not be there: AstroTwo then says so and, from the next start, draws the sky in software (Mesa *llvmpipe*), which is slower. The status bar and the messages say when the software fallback is in use. To choose yourself, start AstroTwo with the environment variable `ASTROTWO_OPENGL=software` or `ASTROTWO_OPENGL=native`. On macOS there is no fallback. On Linux the software renderer is the Mesa of your system. On Windows it is the `opengl32sw.dll` that comes with Qt (Mesa 11.2.2), which may not reach OpenGL 4.1: whether the sky can be drawn without a suitable graphics card on Windows is still being checked.
+- **Software OpenGL fallback.** The sky view needs OpenGL 4.1. In virtual machines, remote desktops or with old drivers it may not be there: AstroTwo then says so and, from the next start, draws the sky in software (Mesa *llvmpipe*), which is slower. The status bar and the messages say when the software fallback is in use. To choose yourself, start AstroTwo with the environment variable `ASTROTWO_OPENGL=software` or `ASTROTWO_OPENGL=native`. On macOS there is no fallback. On Linux the software renderer is the Mesa of your system. On Windows the package includes **Mesa 26.3.1** for Windows (from the mesa-dist-win project, MIT licence), whose *llvmpipe* renderer gives OpenGL 4.5: the sky is drawn also without a suitable graphics card. AstroTwo asks Mesa for *llvmpipe* (environment variable `GALLIUM_DRIVER=llvmpipe`, unless you set it yourself).
 - **Sessions are not portable between systems.** A session file stores the full paths of the files you opened (`C:\…` on Windows, `/home/…` on Linux, `/Users/…` on macOS), so a session saved on one system does not reopen on another. Exported data files (CSV, ECSV, VOTable, FITS, MOC) are byte-for-byte the same on every system; PNG and PDF exports have the same content but may differ in fonts and dates.
 - **Keyboard shortcuts** without the Windows/Super key: full screen **F11**, night mode **Ctrl+Shift+N**, assistant **Ctrl+Shift+A**, settings **Ctrl+,**. On macOS: ⌃⌘F, ⌃⌘N, ⌃⌘A, ⌘,.
 - **Not signed.** Neither package is signed (Windows SmartScreen asks once; see above). Check the SHA-256 of every download.

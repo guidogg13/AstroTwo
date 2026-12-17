@@ -42,7 +42,9 @@ a non dimenticare niente e a rendere ogni rilascio uguale al precedente.
   va nella lista «1.0.1» (per la 1.0: `64` §3.9 e note di rilascio, sezione
   «Planned for 1.0.1») e si corregge nella versione successiva, senza nuovo
   build. Chi trova il difetto lo classifica con questa regola; nel dubbio
-  decide il proprietario.
+  decide il proprietario. **Per la 1.1.0** (decisione del proprietario del
+  2026-12-17) la regola vale per i candidati di macOS, Windows e Linux e la
+  lista è **«1.1.1»** (note di rilascio, sezione «Planned for 1.1.1»).
 
 ### 3.2 Passi
 
@@ -177,3 +179,4 @@ Nessuna aperta. Decise:
 | 2026-11-11 | Claude Code | **Sprint D6 (decisioni del proprietario del 2026-11-11):** **approvato dal proprietario** (stato `approvato`) con una correzione: `date-released` = data del commit della versione (passo 5), corretta nel commit del passo 14 (solo metadati) se il tag del passo 10 arriva in un giorno diverso (passi 3 e 14, nota in §3.2, §9). **D63-1 approvata** (passi 9 e 13, §9); **D63-2 approvata** (passo 14, §9, T3, `tests/test_zenodo_json.py`). §13 senza decisioni aperte. |
 | 2026-11-11 | Claude Code | **Sprint D8 (decisioni del proprietario del 2026-11-11):** A6-b decisa: passo 7 «non per la 1.0», passo 8 strada della 1.0 (firma ad hoc, «Apri comunque»); passo 5 con la regola del 404 del CDS = servizio giù, controllato da una sonda, test saltato con il motivo. Bozza delle note di rilascio in `dist/release-notes-1.0.0.md` (passo 13, fuori dal repository fino all'approvazione). Modifica di un file approvato su decisione del proprietario. |
 | 2026-11-14 | Claude Code | **Sprint D14a (decisione del proprietario del 2026-11-13):** **regola di stop** in §3.1 e §10: dopo il candidato build 9 solo un difetto bloccante (dati o numeri sbagliati, funzione bloccata, file non valido, crash) giustifica un nuovo build; gli altri vanno nella lista «1.0.1» (`64`, note di rilascio). Modifica del file approvato chiesta dal proprietario («scrivila nella 63 e nel 64»); stato `approvato` invariato. |
+| 2026-12-17 | Claude Code | **Sprint W4a (decisione del proprietario del 2026-12-17):** regola di stop in §3.1 anche per la 1.1.0, su macOS, Windows e Linux, con la lista «1.1.1». Modifica del file approvato chiesta dal proprietario nel brief del W4a; stato `approvato` invariato. |

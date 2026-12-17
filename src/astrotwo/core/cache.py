@@ -75,6 +75,28 @@ SQLITE_LOCK_TIMEOUT = 30.0 if os.name == "nt" else 5.0
 #: proprietario il 2026-12-16): i lettori non bloccano chi scrive e i commit sono più brevi (T9 sul runner del build
 #: dava ancora ``database is locked`` con 30 s di attesa).
 SQLITE_JOURNAL_MODE = "WAL" if os.name == "nt" else "DELETE"
+#: Attese tra i tentativi di ``os.replace`` (s, §3 D04, sprint W4a, 65 P36): su Windows un file aperto da un'altra
+#: lettura (anche di questo processo, ``get`` di un altro thread) non si sostituisce (``PermissionError``, WinError 5)
+#: finché la lettura non finisce; dopo circa 1,9 s la voce non si salva, con l'avviso ``CACHE_UNAVAILABLE``. macOS e
+#: Linux: nessuna attesa, un ``PermissionError`` arriva a chi chiama come prima.
+_REPLACE_PAUSES: tuple[float, ...] = (0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0) if os.name == "nt" else ()
+
+
+def _replace_file(tmp: Path, final: Path) -> bool:
+    """``os.replace`` con le attese di ``_REPLACE_PAUSES``; ``False`` se su Windows il file resta occupato."""
+    for pause in _REPLACE_PAUSES:
+        try:
+            os.replace(tmp, final)
+            return True
+        except PermissionError:
+            time.sleep(pause)
+    try:
+        os.replace(tmp, final)
+    except PermissionError:
+        if not _REPLACE_PAUSES:
+            raise
+        return False
+    return True
 
 
 @dataclass(frozen=True)
@@ -422,7 +444,11 @@ class SharedCache:
                     "INSERT OR REPLACE INTO registry VALUES (?, ?, 'file', ?, ?, ?, ?, ?, ?)",
                     (key, module, location, origin, stamp, len(data), self._next_use(), now),
                 )
-                os.replace(tmp, final)  # la voce diventa leggibile solo qui
+                if not _replace_file(tmp, final):  # la voce diventa leggibile solo qui
+                    self._db.execute("ROLLBACK")
+                    warnings.warn(CacheWarning("CACHE_UNAVAILABLE", f"voce {key!r} in uso da un'altra lettura: "
+                                               "non salvata", {"reason": "entry_not_saved"}), stacklevel=2)
+                    return
                 self._db.execute("COMMIT")
             except BaseException:
                 self._db.execute("ROLLBACK")

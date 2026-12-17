@@ -2,11 +2,11 @@
 
 **A sky atlas and object-profile tool for astrophysicists, with an optional AI assistant that never makes up numbers.**
 
-AstroTwo is a native macOS application to explore the sky, open FITS images, query catalogues and Virtual Observatory services, cross-match tables and build a sourced profile of an astronomical object. Every number it shows comes from tested, deterministic code, with its source declared.
+AstroTwo is a desktop application for macOS, Windows and Linux to explore the sky, open FITS images, query catalogues and Virtual Observatory services, cross-match tables and build a sourced profile of an astronomical object. Every number it shows comes from tested, deterministic code, with its source declared.
 
 AstroTwo is meant to work **alongside** the tools astronomers already use, such as Aladin, TOPCAT and SAOImage DS9, not to replace them. It talks to them through SAMP, the Virtual Observatory messaging protocol: tables and positions travel between the applications in both directions.
 
-> **Version 1.0.0** ([DOI 10.5281/zenodo.24314750](https://doi.org/10.5281/zenodo.24314750)). Feedback and bug reports are welcome.
+> **Version 1.1.0**, for macOS, Windows and Linux ([DOI of all versions 10.5281/zenodo.24314749](https://doi.org/10.5281/zenodo.24314749)). Feedback and bug reports are welcome.
 
 <!-- Screenshots will be added after 1.0 (decision D62-5, planned for 1.0.1). -->
 
@@ -14,7 +14,7 @@ AstroTwo is meant to work **alongside** the tools astronomers already use, such 
 
 ## Documentation
 
-- [Installation](docs/installation.md): macOS 15 or later, Apple silicon
+- [Installation](docs/installation.md): macOS 15 or later on Apple silicon; Windows 10 or 11 and Linux, x86_64
 - [Quick start](docs/quickstart.md): HiPS atlas, FITS, catalogues and cross-match, cone search and ADQL, object profiles, exports, SAMP, AI assistant
 - [Validation](docs/validation.md): how AstroTwo's results are checked against reference sources (379 values within tolerance, 0 outside, 48 not measured while CDS services were down)
 - [Citing AstroTwo](#citing-astrotwo)
@@ -63,6 +63,8 @@ Language models can produce plausible numbers that are wrong. AstroTwo is built 
 ## Requirements
 
 - macOS 15 or later on Apple silicon (M1 or later). Intel Macs are not supported.
+- Windows 10 or 11, 64-bit x86_64 (on Windows 11 on ARM through Windows' emulation)
+- Linux x86_64 with glibc 2.35 or later (for example Ubuntu 22.04, Debian 12, Fedora 36 and later)
 - An internet connection for online surveys, catalogues and services
 - Optional, for the AI assistant: an API key from a supported provider, or a local model running in Ollama or LM Studio
 
@@ -70,9 +72,8 @@ See [Installation](docs/installation.md).
 
 ## Roadmap
 
-These items are planned **after version 1.0**. None of them is available today, and their details are still to be decided:
+These items are planned **after version 1.1**. None of them is available today, and their details are still to be decided:
 
-- Windows and Linux versions (coming in 1.1)
 - Python API, to use AstroTwo's functions from scripts and notebooks
 - Object profile starting from a Gaia DR3 `source_id`, for sources that are not in SIMBAD (today a profile needs an object known to SIMBAD)
 

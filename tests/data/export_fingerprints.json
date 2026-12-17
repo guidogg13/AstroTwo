@@ -1,17 +1,17 @@
 {
  "files": {
-  "catalog.csv": "e087de89256dd8fc69ac688eb0d1ad1068e799e7479acba1bc1fd0dd674cf10b",
-  "catalog.ecsv": "37e1ee4416d67f2336f162a7a36df7fc67f3869dab83f55ec554fc877078c7f2",
-  "catalog.xml": "fec48e2c14118783479d4539b37c74fa90fed85ae3f414f38d244a28c843c7f5",
-  "moc.fits": "ac2953426c1bdf842a0d48608261c9d584380128621f608bddddc05035746eb5",
+  "catalog.csv": "11612b8c9ed691af90044a32d62e4f2c71f9d98221b9a1b59abe42d7ad1f3bc5",
+  "catalog.ecsv": "0fdf46b6edcf65ea9af4c16c60bcc2d66438bb80c01f8748bf1cb42fb91bbc6e",
+  "catalog.xml": "2956ad44289144aadc02d603e631ea9b9f6247af5096117f31a93d9c931301c3",
+  "moc.fits": "78629f0ca90c98f8fdc7f82d2b4d14f1d55d85c6914e7d5fc2351386a28e9761",
   "moc.json": "28bff2d8fe2200c0b4f740579da6ae0adf8079fb413d1160f77080fede3c6bd8",
   "moc.txt": "09d03ff8405babb58ca2bce8e30c4c47dcf9e4a6a24445030c8dec6a9b8cfa04",
-  "profile.ecsv": "5917c14b6447ddb8a26cb075e609a97bd59933fcc2230d472a5a9fc685603f76",
-  "sed.xml": "45feae16506f0bd80c2ee017445d503155b73021c30e215bfcba0134a399a4f0",
+  "profile.ecsv": "11d19f02e21f877c4c62eb9219933d6a794c920e6d1363134f9d967f1440ce50",
+  "sed.xml": "d1a00002d8f959613bd58b9ab4caffe663a54fc79d5e66d092181bf050208c19",
   "session.astrotwo": "cd90e25f161dd76ce2fea2e97baf7ab6318df1285bf36ce2163f46e36790da91",
   "subset.xml": "2da8d39b1fc5e78c39015edd2f4a6a27e175016704df5e6eea6043d7515bf26a"
  },
- "note": "Impronte SHA-256 del caso fisso di scripts/export_fingerprints.py (D65-10, 65 \u00a73.7), calcolate su macOS il 2026-11-16: uguali su Windows e Linux. Si rigenerano solo se cambia un formato di esportazione, con il motivo nel registro della 65. Rigenerate il 2026-12-17 (sprint W4a, D65-15): cambia solo la versione di Astropy scritta come provenienza nei file (8.0.1 -> 8.0.3), stessi valori e stesse dimensioni.",
+ "note": "Impronte SHA-256 del caso fisso di scripts/export_fingerprints.py (D65-10, 65 \u00a73.7), calcolate su macOS il 2026-11-16: uguali su Windows e Linux. Si rigenerano solo se cambia un formato di esportazione, con il motivo nel registro della 65. Rigenerate il 2026-12-17 (sprint W4a, D65-15): cambia solo la versione di Astropy scritta come provenienza nei file (8.0.1 -> 8.0.3), stessi valori e stesse dimensioni; poi per la versione 1.1.0 (A2VERS \u00abAstroTwo 1.1.0\u00bb nei file), stessi valori.",
  "sizes": {
   "catalog.csv": 448,
   "catalog.ecsv": 1145,

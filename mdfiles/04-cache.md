@@ -77,7 +77,10 @@ viene e quando è stato preso.
   il 2026-12-16: sul runner Windows il T9 dava `database is locked` per attese oltre 5 s, `fsync` e antivirus
   più lenti; macOS e Linux invariati). Su Windows il giornale di SQLite è **WAL** (D65-16, seconda parte, decisa il
   2026-12-16: con 30 s il T9 sul runner del build dava ancora `database is locked`), su macOS e Linux resta
-  `DELETE`. I **file orfani**
+  `DELETE`. Su Windows un file della cache letto in quel momento da un altro thread non si sostituisce
+  (`PermissionError`, WinError 5): la scrittura riprova con attese brevi (al massimo circa 1,9 s in tutto) e, se
+  il file resta occupato, la voce non si salva, con l'avviso `CACHE_UNAVAILABLE` (`entry_not_saved`), e la voce
+  precedente resta intera (sprint W4a, `65` P36); macOS e Linux invariati. I **file orfani**
   (file temporanei `.tmp-*` e file senza voce nel registro, che non hanno
   provenienza e non si possono servire) si eliminano con due regole:
   - **(a) solo se più vecchi di una soglia:** di default **10 minuti**
@@ -275,3 +278,4 @@ Nessuna decisione aperta. Decise dal proprietario il 2026-10-09:
 | 2026-11-16 | Claude Code | **Sprint W2 (Windows e Linux, decisioni del proprietario del 2026-11-16 nel brief del W2, con autorizzazione a correggere i problemi della `65`):** §3 — D65-2: `default_cache_root(system)` per sistema (macOS invariato, Windows `%LOCALAPPDATA%\AstroTwo\Cache`, Linux XDG con variabili solo assolute) e nuova `default_data_root(system)` (macOS `~/Library/Application Support/AstroTwo`, Windows `%LOCALAPPDATA%\AstroTwo`, Linux `$XDG_DATA_HOME/astrotwo`) per i punti SED del 25 e i VOTable ricevuti via SAMP. T8 per sistema; `_temporary_home` dei test anche con `USERPROFILE`, `LOCALAPPDATA` e senza XDG. Stato `approvato` invariato. |
 | 2026-12-16 | Claude Code | **Sprint W3 (Windows e Linux), D65-16 decisa dal proprietario il 2026-12-16:** §3 — attesa del lucchetto di SQLite 30 s su Windows (`SQLITE_LOCK_TIMEOUT` in `cache.py`, solo con `os.name == "nt"`), 5 s invariati su macOS e Linux; motivo: T9 sul runner `windows-latest` con 37 `database is locked` su ≥ 1200 operazioni. Stato invariato (`approvato`). |
 | 2026-12-16 | Claude Code | **Sprint W3, D65-16 seconda parte (decisione del proprietario del 2026-12-16):** giornale WAL solo su Windows (`SQLITE_JOURNAL_MODE`), macOS e Linux invariati (`DELETE`); se T9 fallisce ancora sui runner, limite dichiarato su Windows. Stato invariato (`approvato`). |
+| 2026-12-17 | Claude Code | **Sprint W4a (candidato 1.1.0), `65` P36:** §3 — su Windows la sostituzione del file di una voce letta da un altro thread riprova per circa 1,9 s, poi la voce non si salva con `CACHE_UNAVAILABLE` (`entry_not_saved`) invece di un `PermissionError` a chi chiama (T9 sul runner Windows di `tests.yml`, esecuzione 50072223738). macOS e Linux invariati. Nuovi test di unità nel T9 (`test_t9_file_busy_for_a_moment_is_replaced`, `test_t9_file_still_busy_not_saved_with_warning`). Modifica del file approvato nell'ambito del porting autorizzato del `65` (come D65-16); stato invariato. |

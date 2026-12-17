@@ -200,6 +200,56 @@ def test_t7_interrupted_file_write(tmp_path, monkeypatch):
         assert cache.usage().total_bytes == len(b"versione 1")
 
 
+def _busy_replace(monkeypatch, failures):
+    """``os.replace`` che dà ``PermissionError`` (WinError 5 di Windows: file aperto da un'altra lettura) ``failures``
+    volte, poi sostituisce; attese azzerate (65 P36, sprint W4a)."""
+    real, calls = os.replace, []
+
+    def replace(src, dst):
+        calls.append(dst)
+        if len(calls) <= failures:
+            raise PermissionError(13, "Access is denied (simulato)", str(dst))
+        return real(src, dst)
+
+    monkeypatch.setattr(cache_module, "_REPLACE_PAUSES", (0.0, 0.0, 0.0))
+    monkeypatch.setattr(cache_module.os, "replace", replace)
+    return calls
+
+
+def test_t9_file_busy_for_a_moment_is_replaced(tmp_path, monkeypatch):
+    """65 P36: su Windows la destinazione letta da un altro thread si libera dopo poco: la voce si salva."""
+    with SharedCache(tmp_path) as cache:
+        cache.put("11", "k", b"versione 1", ORIGIN, WHEN)
+        calls = _busy_replace(monkeypatch, 2)
+        cache.put("11", "k", b"versione 2", ORIGIN, WHEN)
+        monkeypatch.undo()
+        assert len(calls) == 3
+        assert cache.get("11", "k").data == b"versione 2"
+        assert not [p for p in (tmp_path / "files").rglob(".tmp-*")]
+
+
+def test_t9_file_still_busy_not_saved_with_warning(tmp_path, monkeypatch):
+    """65 P36: destinazione sempre occupata: nessun ``PermissionError`` a chi chiama, ``CACHE_UNAVAILABLE``
+    (``entry_not_saved``), la voce precedente resta intera e il registro non cambia."""
+    with SharedCache(tmp_path) as cache:
+        cache.put("11", "k", b"versione 1", ORIGIN, WHEN)
+        _busy_replace(monkeypatch, 100)
+        with pytest.warns(CacheWarning) as caught:
+            cache.put("11", "k", b"versione 2 mai salvata", ORIGIN, WHEN)
+        monkeypatch.undo()
+        assert [(w.message.code, w.message.params) for w in caught] == [
+            ("CACHE_UNAVAILABLE", {"reason": "entry_not_saved"})]
+        assert cache.get("11", "k").data == b"versione 1"
+        assert not [p for p in (tmp_path / "files").rglob(".tmp-*")]
+        assert cache.usage().total_bytes == len(b"versione 1")
+
+
+def test_replace_waits_only_on_windows():
+    """Le attese ci sono solo su Windows; su macOS e Linux il ``PermissionError`` arriva a chi chiama (T7)."""
+    assert bool(cache_module._REPLACE_PAUSES) == (os.name == "nt")
+    assert sum(cache_module._REPLACE_PAUSES) < 2.0
+
+
 def test_t7_interrupted_row_write(tmp_path, monkeypatch):
     with SharedCache(tmp_path) as cache:
         table = cache.table("13", "query", {"payload": "TEXT"})
