@@ -345,6 +345,55 @@ merge su `main` deciso dal proprietario. Nessuna release, tag, versione o `.dmg`
 5. **Documenti per gli utenti:** `README.md` e `docs/installation.md` per macOS, Windows e Linux (non più «coming in
    1.1»; Mesa 26.3.1 su Windows). Guida al megatest per il proprietario: `docs/megatest-1.1.md` (`62` §3.16, §3.17).
 6. **Niente mani** (D65-12) e **niente tag né release** (W4b).
+7. **Esiti (2026-12-17).**
+   - **`tests.yml`.** Sul commit dell'unione (`f3db13a`): macOS e Windows verdi, Ubuntu annullato dal push di W4a-1.
+     Su W4a-1 (`d9e5766`, Astropy 8.0.3, esecuzione 50072223738): Ubuntu verde al primo giro; macOS con
+     `test_t23_adql_async_and_cancel` (annullamento di un lavoro ADQL asincrono: finestra ancora occupata dopo 15 s,
+     intermittente, passa in locale e alla ripetizione) e Windows con il T9 della cache (P36, corretto in W4a-2); alla
+     ripetizione dei due job **verdi tutti e tre**. Su W4a-2 (`c4ccdbb`, esecuzione 50085169674): Ubuntu verde; macOS annullato da GitHub al primo giro (nessun runner macOS libero, «capacity constraints»), verde alla ripetizione; Windows: primo giro fermo verso il 90 % per oltre un'ora (sotto, osservazioni) e annullato, secondo giro 1415 passati e 1 fallito (`test_t11_sections_arrive_in_the_order_of_their_times[exoplanet-identity]`, test di tempi: la sezione astrometria ha superato i 3 s del servizio rallentato apposta sul runner lento), terzo giro **verde**; impronte delle esportazioni **uguali sui tre sistemi**. Il workflow del build sullo stesso commit ha eseguito la suite completa su Windows e Linux prima dei pacchetti, verde.
+   - **D65-15, condizione del proprietario.** Suite verde sui tre sistemi (sopra) e in locale (1454 passati, 7 saltati).
+     Profili: con le risposte registrate (51 Peg, Vega, eta Tau, TRAPPIST-1) **stessi valori** con 8.0.1 e 8.0.3 (due
+     ambienti affiancati, cambiano solo date e durate); validazione in rete con `scripts/validate_profiles.py` sugli
+     oggetti con i servizi che rispondevano: 51 Peg (9 nella tolleranza, 0 fuori, 6 non misurati), Vega (3/0/6),
+     eta Tau (3/0/8, con 8.0.3 SIMBAD «too busy»), TRAPPIST-1 (45/0/6), Barnard's Star (0/0/3): **stessi valori ed
+     esiti** nelle due versioni; 3C 273 e M 13 non misurabili (SIMBAD del CDS 404, mirror di Harvard sovraccarico).
+     Esportazioni: cambiano solo le stringhe di provenienza (versione di Astropy, poi di AstroTwo) e le impronte T9 sono
+     state rigenerate per questo. Esito: **Astropy 8.0.3 nella 1.1** e correzione solo Windows di P24 tolta.
+   - **Test di rete** (a parte, Mac, `c4ccdbb`): 32 passati, 17 falliti, 3 saltati. I falliti per servizi giù o
+     sovraccarichi (SIMBAD del CDS 404, mirror di Harvard «TAP service too busy», VizieR, XMatch e HiPS catalogue del
+     CDS non raggiungibili); i tre profili di `test_network_three_objects` falliscono allo stesso modo con 8.0.1 e
+     8.0.3. Uno non è un servizio giù: `test_read_moc_url_network`, il MocServer del CDS ora risponde a `get=moc` con un
+     MOC **2.1** (`MOCDIM = FREQUENCY.SPACE`, CDSjavaAPI 7.5), rifiutato con l'errore dichiarato `MOC_VERSION_UNSUPPORTED`
+     (D16-6); i `Moc.fits` dei HiPS sono ancora 1.x. Cambio del servizio, non della 1.1: proposta al proprietario nel
+     report del W4a.
+   - **Build di prova** (`d9e5766`, senza test, esecuzione 50072221005): W1–W7 ok; W7 sul runner Windows: contesto
+     **OpenGL 4.6 core**, «llvmpipe (LLVM 23.1.6, 256 bits)», «4.6 (Core Profile) Mesa 26.3.1 (git-f367ac0da2)»,
+     `opengl32sw.dll` e `libgallium_wgl.dll` caricate da `_internal` del pacchetto.
+   - **Candidato 1.1.0** (`c4ccdbb`, build 10), in `~/Progetti/dist/1.1.0/`:
+
+     | File | Byte | SHA-256 | Controlli |
+     |---|---|---|---|
+     | `AstroTwo-1.1.0.dmg` | 121 871 579 | `376431c45ed5bac56748b3d6ddf7be8d0a6f20e62c3eca918187448b99b2ea92` | `build_app.py`: 1454 test, V1–V10 ok; `make_dmg.py --execute` con `hdiutil verify`; `.dmg` montato: app 1.1.0, firma ad hoc valida, `--self-check` ok |
+     | `AstroTwo-1.1.0-windows-x86_64.zip` | 151 245 680 | `f09fd896af1cb6c7150bbc70b5980ea426ded08f5828c4e976373a372c268b7b` | workflow con i test (esecuzione 50085185233): W1–W7 ok, W7 OpenGL 4.6 core llvmpipe, 226 librerie native con licenza |
+     | `AstroTwo-1.1.0-linux-x86_64.AppImage` | 158 763 512 | `f4966528fca51ec286353418116815bd215687ede2becf74a2aadb0c98178acd` | stesso workflow: W3–W6 ok, 265 librerie native con licenza |
+     | `AstroTwo-1.1.0-linux-x86_64.tar.gz` | 170 536 380 | `90defe53041b7a3f638d4e69abfde674ed9c6d213577c4ee5dbf39bde98362a7` | stesso workflow: W1–W7 ok (W2 e W7 non applicabili su Linux) |
+
+     I rapporti dei build sono accanto ai pacchetti (`build-report-macos.json`, `-windows.json`, `-linux.json`):
+     commit `c4ccdbb`, `dirty: false`, test eseguiti.
+   - **Test saltati** (rapporti JUnit dell'esecuzione 50072223738): macOS 8, Ubuntu 14, Windows 38. Tutti i saltati
+     solo su Windows o Ubuntu sono per strumenti solo macOS (`.dmg`, `iconutil`, librerie Mach-O, Portachiavi, menu di
+     macOS), per il `THIRD_PARTY_LICENSES` della radice (quello del Mac, D65-7: i pacchetti hanno il proprio, controllato
+     da W1 e W6), per permessi POSIX che su Windows non esistono (§3.2), per confronti che hanno senso solo dove la fine
+     riga è già LF, e per `SIGALRM` di pytest-timeout (P30). Nessuno nasconde un difetto: ciò che saltano è provato
+     altrove (W1–W7 nei pacchetti, test di Windows e Linux degli stessi percorsi) o non esiste su quel sistema.
+   - **Osservazioni per la 1.1.1** (decide il proprietario): `test_t23_adql_async_and_cancel` intermittente sul
+     runner macOS; `test_t11_sections_arrive_in_the_order_of_their_times` intermittente sul runner Windows (margine di
+     3 s); su Windows, nella prima esecuzione di `tests.yml` su `c4ccdbb`, la suite si è fermata verso il 90 %
+     (test d'interfaccia tra `test_image_base` e `test_samp`) per oltre un'ora senza che scattasse il limite di 120 s per
+     test (metodo `thread` di pytest-timeout: probabile chiamata nativa di Qt che tiene il GIL); annullata e ripetuta;
+     lo stesso commit ha passato la suite completa su Windows nel workflow del build. Proposta: `faulthandler_timeout`
+     di pytest per avere la pila del test fermo; `scripts/validate_profiles.py` si ferma su tutto il giro quando SIMBAD
+     non risponde per un oggetto; MOC 2.1 dal MocServer.
 
 ## 4. Cosa NON fa
 
@@ -518,3 +567,4 @@ solo Windows; altrimenti resta 8.0.1, scritto qui (§3.12 punti 3 e 7).
 | 2026-12-16 | Claude Code | **Sprint W3** (decisioni del proprietario del 2026-12-16; branch `windows-linux`): nota in testa, §3.2 P24–P34, nuova §3.11 (workflow veri, correzioni, licenze complete con inventario delle librerie native e W6, D65-14, Universal CRT, niente mani con W5, chiavi sui runner), §4, §7, §12 T11–T14, §13 D65-11/12/14/16 decise e D65-13, D65-15 aperte. Esiti dei runner e artefatti nel report dello sprint e in `panoramica.md`. Stato del file: bozza. |
 | 2026-12-17 | Claude Code | **Sprint W4a** (decisioni del proprietario del 2026-12-17): nota in testa, nuova §3.12 (unione su `main`, Mesa 26.3.1 per Windows con W2 riscritto e nuovo W7, Astropy 8.0.3 senza la correzione solo Windows, versione 1.1.0, documenti, guida al megatest), §4, §7, §12 T14–T16, §13 D65-6, D65-13, D65-15 decise. Stato del file: bozza. |
 | 2026-12-17 | Claude Code | **Sprint W4a, P36:** nuovo punto P36 (cache: `os.replace` del file di una voce letta da un altro thread su Windows → `PermissionError`; ora nuovi tentativi per circa 1,9 s, poi `CACHE_UNAVAILABLE`), trovato da `tests.yml` sul runner Windows (esecuzione 50072223738); `04` §3 e registro annotati. Stato invariato (`bozza`). |
+| 2026-12-17 | Claude Code | **Sprint W4a, esiti:** §3.12 punto 7 (tests.yml, D65-15 con i confronti dei profili, test di rete, build di prova e candidato 1.1.0 con byte, SHA-256 e controlli, test saltati, osservazioni per la 1.1.1). Stato invariato (`bozza`). |
