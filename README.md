@@ -6,15 +6,29 @@ AstroTwo is a desktop application for macOS, Windows and Linux to explore the sk
 
 AstroTwo is meant to work **alongside** the tools astronomers already use, such as Aladin, TOPCAT and SAOImage DS9, not to replace them. It talks to them through SAMP, the Virtual Observatory messaging protocol: tables and positions travel between the applications in both directions.
 
-> **Version 1.1.0**, for macOS, Windows and Linux ([DOI of all versions 10.5281/zenodo.24314749](https://doi.org/10.5281/zenodo.24314749)). Feedback and bug reports are welcome.
+> **Version 1.1.0**, for macOS; **Windows and Linux are experimental** ([DOI of all versions 10.5281/zenodo.24314749](https://doi.org/10.5281/zenodo.24314749)). Feedback and bug reports are welcome.
 
 <!-- Screenshots will be added after 1.0 (decision D62-5, planned for 1.0.1). -->
 
 ---
 
+## Download
+
+From the [Releases](https://github.com/guidogg13/AstroTwo/releases/latest) page, download the file for your system **and its `.sha256`**, and check it before the first start ([Installation](docs/installation.md)).
+
+| System | File | Status |
+|---|---|---|
+| macOS 15 or later, Apple silicon | `AstroTwo-1.1.0.dmg` | Tested by hand |
+| Windows 10 or 11, x86_64 | `AstroTwo-1.1.0-windows-x86_64.zip` | **Experimental** |
+| Linux x86_64, glibc 2.35 or later (Ubuntu 22.04 or later) | `AstroTwo-1.1.0-linux-x86_64.AppImage` or `.tar.gz` | **Experimental** |
+
+**Windows and Linux are experimental: not yet tested by hand.** The packages have passed the automated tests on GitHub's build machines (the full test suite and checks on each unpacked package), but nobody has yet installed and used them by hand on a real Windows or Linux computer. If you try them, please tell us how it went, good or bad: [open an issue on GitHub](https://github.com/guidogg13/AstroTwo/issues) or write to us on the AstroTwo Discord (invitation on [astrotwo.pages.dev](https://astrotwo.pages.dev)). A manual test of both is planned for 1.1.1.
+
+None of the packages is signed with a commercial certificate: macOS asks once (*Open Anyway*), Windows SmartScreen asks once (*More info → Run anyway*). See [Installation](docs/installation.md).
+
 ## Documentation
 
-- [Installation](docs/installation.md): macOS 15 or later on Apple silicon; Windows 10 or 11 and Linux, x86_64
+- [Installation](docs/installation.md): macOS 15 or later on Apple silicon; Windows 10 or 11 and Linux, x86_64 (experimental)
 - [Quick start](docs/quickstart.md): HiPS atlas, FITS, catalogues and cross-match, cone search and ADQL, object profiles, exports, SAMP, AI assistant
 - [Validation](docs/validation.md): how AstroTwo's results are checked against reference sources (379 values within tolerance, 0 outside, 48 not measured while CDS services were down)
 - [Citing AstroTwo](#citing-astrotwo)
@@ -63,8 +77,8 @@ Language models can produce plausible numbers that are wrong. AstroTwo is built 
 ## Requirements
 
 - macOS 15 or later on Apple silicon (M1 or later). Intel Macs are not supported.
-- Windows 10 or 11, 64-bit x86_64 (on Windows 11 on ARM through Windows' emulation)
-- Linux x86_64 with glibc 2.35 or later (for example Ubuntu 22.04, Debian 12, Fedora 36 and later)
+- Windows 10 or 11, 64-bit x86_64 (**experimental**; Windows 11 on ARM should run it through Windows' emulation, not yet tested)
+- Linux x86_64 with glibc 2.35 or later (**experimental**; for example Ubuntu 22.04, Debian 12, Fedora 36 and later)
 - An internet connection for online surveys, catalogues and services
 - Optional, for the AI assistant: an API key from a supported provider, or a local model running in Ollama or LM Studio
 

@@ -1,6 +1,6 @@
 # Installing AstroTwo
 
-AstroTwo 1.1 is for macOS, **Windows** and **Linux**. Below: macOS first, then [Windows](#windows) and [Linux](#linux), with their [limits](#limits-on-windows-and-linux).
+AstroTwo 1.1 is for macOS and, **as an experimental release**, for **Windows** and **Linux**. Below: macOS first, then [Windows](#windows) and [Linux](#linux), with their [limits](#limits-on-windows-and-linux). The macOS version is tested by hand on every release; the Windows and Linux packages of 1.1.0 have passed only the automated tests so far (see below).
 
 ## Requirements (macOS)
 
@@ -66,7 +66,9 @@ On macOS 15 and later, Control-clicking the app and choosing **Open** no longer 
 
 ## Windows
 
-Requirements: **Windows 10 or 11, 64-bit (x86_64)**. On Windows 11 on ARM the x86_64 package runs through Windows' built-in emulation. Graphics with **OpenGL 4.1** for the sky view; without it, see [Limits](#limits-on-windows-and-linux).
+> **Experimental: not yet tested by hand.** The Windows package passed the automated tests on GitHub's build machines (the full test suite and checks on each unpacked package), but it has not yet been installed and used by hand on a real Windows computer. If something does not work, or if everything works, please tell us: [open an issue on GitHub](https://github.com/guidogg13/AstroTwo/issues) (your Windows version, what you did, what happened, and the messages in *Window → Messages* if AstroTwo starts) or write to us on the AstroTwo Discord (invitation on [astrotwo.pages.dev](https://astrotwo.pages.dev)).
+
+Requirements: **Windows 10 or 11, 64-bit (x86_64)**. On Windows 11 on ARM the x86_64 package should run through Windows' built-in emulation (not yet tested). Graphics with **OpenGL 4.1** for the sky view; without it, see [Limits](#limits-on-windows-and-linux).
 
 1. From the [Releases](https://github.com/guidogg13/AstroTwo/releases) page, download `AstroTwo-<version>-windows-x86_64.zip` and `AstroTwo-<version>-windows-x86_64.zip.sha256` into the same folder.
 2. Check the download in **PowerShell**, in that folder:
@@ -87,6 +89,8 @@ Requirements: **Windows 10 or 11, 64-bit (x86_64)**. On Windows 11 on ARM the x8
 To uninstall, delete the extracted folder. To remove the data too, delete `%LOCALAPPDATA%\AstroTwo\`; API keys can be deleted from the assistant settings or in *Credential Manager → Windows Credentials* (entries `dev.pages.astrotwo.ai`).
 
 ## Linux
+
+> **Experimental: not yet tested by hand.** The Linux packages passed the automated tests on GitHub's build machines (the full test suite and checks on each unpacked package), but they have not yet been installed and used by hand on a real Linux computer. If something does not work, or if everything works, please tell us: [open an issue on GitHub](https://github.com/guidogg13/AstroTwo/issues) (your Linux version, what you did, what happened, and the messages in *Window → Messages* if AstroTwo starts) or write to us on the AstroTwo Discord (invitation on [astrotwo.pages.dev](https://astrotwo.pages.dev)).
 
 Requirements: **64-bit x86_64 Linux with glibc 2.35 or later** (for example Ubuntu 22.04, Debian 12, Fedora 36, RHEL 9 and later), an X11 or Wayland desktop. Two packages with the same content:
 
@@ -119,6 +123,9 @@ To uninstall, delete the AppImage or the folder. To remove the data too, delete 
 
 ## Limits on Windows and Linux
 
+- **Experimental.** In 1.1.0 the Windows and Linux packages are tested only by the automated tests on GitHub's build machines, not yet by hand; a manual test is planned for 1.1.1.
+- **No GTK theme on Linux, Ubuntu 22.04 or later.** The Linux packages use Qt's own style (Fusion) and need glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, RHEL 9 or more recent.
+- **No hand-gesture control** on any system in 1.1.
 - **Only x86_64.** There is no native package for Windows on ARM or Linux on ARM: some scientific libraries AstroTwo uses are not available for those systems yet.
 - **Software OpenGL fallback.** The sky view needs OpenGL 4.1. In virtual machines, remote desktops or with old drivers it may not be there: AstroTwo then says so and, from the next start, draws the sky in software (Mesa *llvmpipe*), which is slower. The status bar and the messages say when the software fallback is in use. To choose yourself, start AstroTwo with the environment variable `ASTROTWO_OPENGL=software` or `ASTROTWO_OPENGL=native`. On macOS there is no fallback. On Linux the software renderer is the Mesa of your system. On Windows the package includes **Mesa 26.3.1** for Windows (from the mesa-dist-win project, MIT licence), whose *llvmpipe* renderer gives OpenGL 4.5: the sky is drawn also without a suitable graphics card. AstroTwo asks Mesa for *llvmpipe* (environment variable `GALLIUM_DRIVER=llvmpipe`, unless you set it yourself).
 - **Sessions are not portable between systems.** A session file stores the full paths of the files you opened (`C:\…` on Windows, `/home/…` on Linux, `/Users/…` on macOS), so a session saved on one system does not reopen on another. Exported data files (CSV, ECSV, VOTable, FITS, MOC) are byte-for-byte the same on every system; PNG and PDF exports have the same content but may differ in fonts and dates.
