@@ -22,7 +22,7 @@ From the [Releases](https://github.com/guidogg13/AstroTwo/releases/latest) page,
 | Windows 10 or 11, x86_64 | `AstroTwo-1.1.0-windows-x86_64.zip` | **Experimental** |
 | Linux x86_64, glibc 2.35 or later (Ubuntu 22.04 or later) | `AstroTwo-1.1.0-linux-x86_64.AppImage` or `.tar.gz` | **Experimental** |
 
-**Windows and Linux are experimental: not yet tested by hand.** The packages have passed the automated tests on GitHub's build machines (the full test suite and checks on each unpacked package), but nobody has yet installed and used them by hand on a real Windows or Linux computer. If you try them, please tell us how it went, good or bad: [open an issue on GitHub](https://github.com/guidogg13/AstroTwo/issues) or write to us on the AstroTwo Discord (invitation on [astrotwo.pages.dev](https://astrotwo.pages.dev)). A manual test of both is planned for 1.1.1.
+**Windows and Linux are experimental: not yet tested by hand.** The packages have passed the automated tests on GitHub's build machines (the full test suite and checks on each unpacked package), but nobody has yet installed and used them by hand on a real Windows or Linux computer. If you try them, please tell us how it went, good or bad: [open an issue on GitHub](https://github.com/guidogg13/AstroTwo/issues). A manual test of both is planned for 1.1.1.
 
 None of the packages is signed with a commercial certificate: macOS asks once (*Open Anyway*), Windows SmartScreen asks once (*More info → Run anyway*). See [Installation](docs/installation.md).
 

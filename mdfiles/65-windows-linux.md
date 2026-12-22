@@ -408,7 +408,7 @@ Linux nelle VM** (eccezione al passo 9 della `63`, decisa dal proprietario). **m
 grafico SED, «tutto ok» (`docs/megatest-runs/1.1.0.md`). **Windows e Linux pubblicati come sperimentali**, «not yet
 tested by hand»: provati solo dai test automatici sui runner (`tests.yml`, `build-windows-linux` con W1–W7); scritto in
 modo chiaro nelle note di rilascio, nel `README.md` (sezione *Download* con l'etichetta «Experimental») e in
-`docs/installation.md`, con l'invito a segnalare i problemi (issue su GitHub o Discord). Confermate le decisioni del
+`docs/installation.md`, con l'invito a segnalare i problemi (GitHub Issues, unico canale pubblico). Confermate le decisioni del
 W4a: P36, tag `v1.1.0` sul candidato `c4ccdbb` (nessun nuovo build), DOI «concept» in `CITATION.cff` finché Zenodo non
 dà quello della 1.1.0. Esiti del rilascio (tag, release, impronte riscaricate, DOI): sotto la lista, e `63` passi 10–14.
 
@@ -430,7 +430,7 @@ dà quello della 1.1.0. Esiti del rilascio (tag, release, impronte riscaricate, 
 - **Documenti** (commit `dca3e55`, solo documentazione): `README.md` con la sezione *Download* (macOS «Tested by
   hand», Windows e Linux «Experimental») e l'invito a segnalare i problemi; `docs/installation.md` con l'avviso nelle
   sezioni Windows e Linux e i limiti; `docs/megatest-runs/1.1.0.md`. Suite di default: 1454 passati, 7 saltati; ruff
-  pulito. Il link a Discord non c'è nel repository: le note rimandano al sito del progetto.
+  pulito.
 - **Test di rete** (Mac, a parte, su `main` dopo `f8bbac8`, stesso codice di `c4ccdbb`): 29 passati, 20 falliti, 3
   saltati (HTTP 404 del CDS con la sonda). **Nessun errore di AstroTwo:** SIMBAD (CDS e Harvard: timeout, 503, 504),
   VizieR, XMatch, HiPS catalogue del CDS, MAST TAP e EPN-TAP di Parigi giù o sovraccarichi; con SIMBAD giù i nomi da
@@ -622,3 +622,4 @@ solo Windows; altrimenti resta 8.0.1, scritto qui (§3.12 punti 3 e 7).
 | 2026-12-17 | Claude Code | **Sprint W4a, P36:** nuovo punto P36 (cache: `os.replace` del file di una voce letta da un altro thread su Windows → `PermissionError`; ora nuovi tentativi per circa 1,9 s, poi `CACHE_UNAVAILABLE`), trovato da `tests.yml` sul runner Windows (esecuzione 50072223738); `04` §3 e registro annotati. Stato invariato (`bozza`). |
 | 2026-12-17 | Claude Code | **Sprint W4a, esiti:** §3.12 punto 7 (tests.yml, D65-15 con i confronti dei profili, test di rete, build di prova e candidato 1.1.0 con byte, SHA-256 e controlli, test saltati, osservazioni per la 1.1.1). Stato invariato (`bozza`). |
 | 2026-12-22 | Claude Code | **Sprint W4b (decisioni del proprietario del 2026-12-22):** nota in testa, nuova §3.13 (rilascio 1.1.0 senza megatest a mano di Windows e Linux, sperimentali; lista «1.1.1» con 8 voci; esiti: documenti, test di rete, tag `v1.1.0` su `c4ccdbb`, release con impronte riscaricate, DOI `10.5281/zenodo.25530772`), §4. Stato invariato (`bozza`). |
+| 2026-12-22 | Claude Code | **Canale delle segnalazioni (decisione del proprietario del 2026-12-22):** GitHub Issues è l'unico canale pubblico per problemi e proposte; §3.13, `README.md`, `docs/installation.md` e note della release `v1.1.0` allineati. Lista «1.1.1» invariata. Stato invariato (`bozza`). |

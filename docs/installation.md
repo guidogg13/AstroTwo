@@ -66,7 +66,7 @@ On macOS 15 and later, Control-clicking the app and choosing **Open** no longer 
 
 ## Windows
 
-> **Experimental: not yet tested by hand.** The Windows package passed the automated tests on GitHub's build machines (the full test suite and checks on each unpacked package), but it has not yet been installed and used by hand on a real Windows computer. If something does not work, or if everything works, please tell us: [open an issue on GitHub](https://github.com/guidogg13/AstroTwo/issues) (your Windows version, what you did, what happened, and the messages in *Window → Messages* if AstroTwo starts) or write to us on the AstroTwo Discord (invitation on [astrotwo.pages.dev](https://astrotwo.pages.dev)).
+> **Experimental: not yet tested by hand.** The Windows package passed the automated tests on GitHub's build machines (the full test suite and checks on each unpacked package), but it has not yet been installed and used by hand on a real Windows computer. If something does not work, or if everything works, please tell us: [open an issue on GitHub](https://github.com/guidogg13/AstroTwo/issues) (your Windows version, what you did, what happened, and the messages in *Window → Messages* if AstroTwo starts).
 
 Requirements: **Windows 10 or 11, 64-bit (x86_64)**. On Windows 11 on ARM the x86_64 package should run through Windows' built-in emulation (not yet tested). Graphics with **OpenGL 4.1** for the sky view; without it, see [Limits](#limits-on-windows-and-linux).
 
@@ -90,7 +90,7 @@ To uninstall, delete the extracted folder. To remove the data too, delete `%LOCA
 
 ## Linux
 
-> **Experimental: not yet tested by hand.** The Linux packages passed the automated tests on GitHub's build machines (the full test suite and checks on each unpacked package), but they have not yet been installed and used by hand on a real Linux computer. If something does not work, or if everything works, please tell us: [open an issue on GitHub](https://github.com/guidogg13/AstroTwo/issues) (your Linux version, what you did, what happened, and the messages in *Window → Messages* if AstroTwo starts) or write to us on the AstroTwo Discord (invitation on [astrotwo.pages.dev](https://astrotwo.pages.dev)).
+> **Experimental: not yet tested by hand.** The Linux packages passed the automated tests on GitHub's build machines (the full test suite and checks on each unpacked package), but they have not yet been installed and used by hand on a real Linux computer. If something does not work, or if everything works, please tell us: [open an issue on GitHub](https://github.com/guidogg13/AstroTwo/issues) (your Linux version, what you did, what happened, and the messages in *Window → Messages* if AstroTwo starts).
 
 Requirements: **64-bit x86_64 Linux with glibc 2.35 or later** (for example Ubuntu 22.04, Debian 12, Fedora 36, RHEL 9 and later), an X11 or Wayland desktop. Two packages with the same content:
 
