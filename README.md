@@ -116,7 +116,7 @@ The exact acknowledgement for each survey is shown in the app and written into e
 
 If AstroTwo helps your research, please cite it. The citation metadata are in [CITATION.cff](CITATION.cff); GitHub shows them under *Cite this repository*.
 
-AstroTwo is archived on Zenodo. DOI of all versions (always resolves to the latest): [10.5281/zenodo.24314749](https://doi.org/10.5281/zenodo.24314749). DOI of version 1.0.0: [10.5281/zenodo.24314750](https://doi.org/10.5281/zenodo.24314750).
+AstroTwo is archived on Zenodo. DOI of all versions (always resolves to the latest): [10.5281/zenodo.24314749](https://doi.org/10.5281/zenodo.24314749). DOI of version 1.1.0: [10.5281/zenodo.25530772](https://doi.org/10.5281/zenodo.25530772); DOI of version 1.0.0: [10.5281/zenodo.24314750](https://doi.org/10.5281/zenodo.24314750).
 
 ## Author
 
