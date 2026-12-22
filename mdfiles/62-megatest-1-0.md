@@ -222,6 +222,12 @@ che si legge tutto (U3); nome **AstroTwo** nella barra dei menu (L5).
 
 ### 3.16 Windows e Linux nelle macchine virtuali UTM (W) — sprint W4, rilascio 1.1
 
+**Sprint W4b (decisione del proprietario del 2026-12-22): prove W1–W18 rinviate alla 1.1.1.** La 1.1.0 è uscita
+con Windows e Linux **sperimentali** («not yet tested by hand»), provati solo dai test automatici dei runner (`63`
+§3.1, eccezione al passo 9; `65` §3.13, lista «1.1.1»). Le prove qui sotto restano valide e si fanno sui pacchetti
+della 1.1.1 (o su quelli della 1.1.0, se la 1.1.1 non cambia Windows e Linux). Esito della 1.1.0:
+`docs/megatest-runs/1.1.0.md` (W1–W18 non fatte).
+
 Aggiunta nello sprint W2 (2026-11-16, `65` §3.10); dal 2026-12-16 (decisione del proprietario nel brief del W3) il
 megatest in UTM e il rilascio 1.1 sono lo sprint **W4**. Aggiornata nel W3 con gli esiti dei runner (`65` §3.11):
 W3 con Mesa 11.2.2 su Windows (D65-13), W12 con il messaggio vero, W16 con l'inventario delle librerie, nuove W17
@@ -263,6 +269,10 @@ Mac (i servizi giù valgono come per il megatest della 1.0).
 | W18 | Linux: **File → Open…** e un dialogo qualunque | Stile di Qt (Fusion) e, se c'è, il dialogo dei file del portale del desktop; nessun errore per il tema GTK mancante (D65-14); AstroTwo parte anche su Ubuntu 24.04 con la `libstdc++` del sistema |
 
 ### 3.17 Prova rapida del `.dmg` 1.1.0 (K, sprint W4)
+
+**Esito (2026-12-22, Guido):** `.dmg` 1.1.0 installato in Applicazioni, About 1.1.0, cielo funzionante, profilo di
+51 Peg completato con il grafico SED: «tutto ok» (K2, K3, K4 per il cielo, K5); K1, K6, K7 non riportate a parte
+(`docs/megatest-runs/1.1.0.md`).
 
 Aggiunta nello sprint W4a (decisione del proprietario del 2026-12-17: un nuovo `.dmg` 1.1.0 per macOS, stesso codice
 della 1.0 con Astropy 8.0.3, D65-15). Non si rifà tutto il megatest della 1.0: il codice per macOS non cambia e i
@@ -440,3 +450,4 @@ build 8):
 | 2026-11-17 | Claude Code | **Sprint D15a (decisioni del proprietario del 2026-11-15):** **approvato dal proprietario** (stato `approvato`). Megatest **superato** sul build 9: parte a mano fatta da Guido, tutte le prove ok tranne tre non fatte per Gaia e CDS giù («Aperture», I4, profilo di TRAPPIST-1 dall'assistente); un problema non bloccante (righe lunghe tagliate nel pannello dell'assistente) nella lista «1.0.1»; esito in `docs/megatest-runs/1.0.0.md`. D62-5 cambiata: immagini dopo la 1.0, riferimenti tolti dal README, voce nella lista «1.0.1». La §3.16 (W, Windows e Linux) resta per la 1.1. |
 | 2026-12-16 | Claude Code | **Sprint W3 (decisioni del proprietario del 2026-12-16):** §3.16 rinominata «sprint W4» (megatest in UTM e rilascio 1.1 nel W4); W3 con Mesa 11.2.2 di `opengl32sw.dll` (D65-13 aperta), W12 con `KEYCHAIN_UNAVAILABLE` e le prove sui runner, W16 con l'inventario delle librerie native e `SOURCES.txt` per sistema (D65-7 completata); nuove W17 (niente mani, D65-12) e W18 (Linux senza tema GTK né `libstdc++` nel pacchetto, D65-14). Stato invariato. |
 | 2026-12-17 | Claude Code | **Sprint W4a (decisioni del proprietario del 2026-12-17; modifica di un file approvato chiesta dal proprietario nel brief del W4a, punto g):** §3.16 con D65-6 (a) e D65-13 (b) decise, W3 con il cielo atteso (Mesa 26.3.1, KO bloccante se non si vede), W16 con Mesa 26.3.1, rimando alla guida `docs/megatest-1.1.md`; nuova §3.17 prova rapida del `.dmg` 1.1.0 (K1–K7). Stato `approvato` invariato. |
+| 2026-12-22 | Claude Code | **Sprint W4b (decisioni del proprietario del 2026-12-22; modifica di un file approvato chiesta dal proprietario nel brief del W4b, punto e):** §3.16 con le prove W1–W18 rinviate alla 1.1.1 (Windows e Linux sperimentali nella 1.1.0); §3.17 con l'esito della prova rapida del `.dmg` 1.1.0 fatta da Guido (ok). Stato `approvato` invariato. |

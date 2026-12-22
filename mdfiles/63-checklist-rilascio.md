@@ -45,6 +45,12 @@ a non dimenticare niente e a rendere ogni rilascio uguale al precedente.
   decide il proprietario. **Per la 1.1.0** (decisione del proprietario del
   2026-12-17) la regola vale per i candidati di macOS, Windows e Linux e la
   lista è **«1.1.1»** (note di rilascio, sezione «Planned for 1.1.1»).
+- **Eccezione al passo 9 per la 1.1.0 (decisione del proprietario del 2026-12-22):** la 1.1.0 esce **senza il
+  megatest a mano di Windows e Linux** nelle VM. Il passo 9 vale solo per macOS (prova del `.dmg` 1.1.0 installato
+  fatta da Guido, `docs/megatest-runs/1.1.0.md`); i pacchetti di Windows e Linux sono pubblicati come
+  **sperimentali** («not yet tested by hand»), con i soli test automatici dei runner, dichiarato nelle note di
+  rilascio, nel `README.md` e in `docs/installation.md`. Il megatest W1–W18 va nella lista «1.1.1» (`65` §3.13).
+  L'eccezione vale per la 1.1.0, non per i rilasci successivi.
 
 ### 3.2 Passi
 
@@ -180,3 +186,4 @@ Nessuna aperta. Decise:
 | 2026-11-11 | Claude Code | **Sprint D8 (decisioni del proprietario del 2026-11-11):** A6-b decisa: passo 7 «non per la 1.0», passo 8 strada della 1.0 (firma ad hoc, «Apri comunque»); passo 5 con la regola del 404 del CDS = servizio giù, controllato da una sonda, test saltato con il motivo. Bozza delle note di rilascio in `dist/release-notes-1.0.0.md` (passo 13, fuori dal repository fino all'approvazione). Modifica di un file approvato su decisione del proprietario. |
 | 2026-11-14 | Claude Code | **Sprint D14a (decisione del proprietario del 2026-11-13):** **regola di stop** in §3.1 e §10: dopo il candidato build 9 solo un difetto bloccante (dati o numeri sbagliati, funzione bloccata, file non valido, crash) giustifica un nuovo build; gli altri vanno nella lista «1.0.1» (`64`, note di rilascio). Modifica del file approvato chiesta dal proprietario («scrivila nella 63 e nel 64»); stato `approvato` invariato. |
 | 2026-12-17 | Claude Code | **Sprint W4a (decisione del proprietario del 2026-12-17):** regola di stop in §3.1 anche per la 1.1.0, su macOS, Windows e Linux, con la lista «1.1.1». Modifica del file approvato chiesta dal proprietario nel brief del W4a; stato `approvato` invariato. |
+| 2026-12-22 | Claude Code | **Sprint W4b (decisioni del proprietario del 2026-12-22):** §3.1 con l'eccezione al passo 9 per la 1.1.0 (Windows e Linux sperimentali senza megatest a mano, megatest nella lista «1.1.1», `65` §3.13). Rilascio 1.1.0 fatto con i passi 10–14: tag `v1.1.0` su `c4ccdbb`, release su GitHub con i quattro pacchetti e i `.sha256` (riscaricati, impronte OK), DOI della versione `10.5281/zenodo.25530772` in `CITATION.cff` con `date-released` portato al 2026-12-22 (giorno del tag). Restano i passi 15 (ORCID) e 16 (sito, testo pronto in `dist/sito-1.1.0.md`). Modifica del file approvato chiesta dal proprietario nel brief del W4b; stato `approvato` invariato. |

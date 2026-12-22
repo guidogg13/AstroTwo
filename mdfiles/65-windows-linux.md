@@ -27,6 +27,11 @@
 > sistemi e la validazione dei profili senza valori cambiati); niente controllo con le mani nella 1.1 (D65-12);
 > regola di stop dopo il candidato 1.1.0 (`63` §3.1, lista «1.1.1»). Niente tag né release (sprint W4b, dopo il
 > megatest del proprietario). Dettagli in §3.12.
+>
+> Sprint **W4b** (2026-12-22, decisioni del proprietario del 2026-12-22): **rilascio 1.1.0 senza il megatest a mano
+> di Windows e Linux**; macOS provato a mano dal proprietario, Windows e Linux pubblicati come **sperimentali** («not
+> yet tested by hand»); tag `v1.1.0` su `c4ccdbb`, release su GitHub, DOI di Zenodo; megatest W1–W18 nella lista
+> «1.1.1». Dettagli in §3.13.
 
 ## 2. Scopo
 
@@ -395,6 +400,52 @@ merge su `main` deciso dal proprietario. Nessuna release, tag, versione o `.dmg`
      di pytest per avere la pila del test fermo; `scripts/validate_profiles.py` si ferma su tutto il giro quando SIMBAD
      non risponde per un oggetto; MOC 2.1 dal MocServer.
 
+### 3.13 Sprint W4b: rilascio 1.1.0 (2026-12-22)
+
+**Decisioni del proprietario del 2026-12-22.** La 1.1.0 si rilascia **adesso, senza il megatest a mano di Windows e
+Linux nelle VM** (eccezione al passo 9 della `63`, decisa dal proprietario). **macOS** provato a mano da Guido sul
+`.dmg` 1.1.0 installato in Applicazioni: versione 1.1.0, cielo funzionante, profilo di 51 Peg completato con il
+grafico SED, «tutto ok» (`docs/megatest-runs/1.1.0.md`). **Windows e Linux pubblicati come sperimentali**, «not yet
+tested by hand»: provati solo dai test automatici sui runner (`tests.yml`, `build-windows-linux` con W1–W7); scritto in
+modo chiaro nelle note di rilascio, nel `README.md` (sezione *Download* con l'etichetta «Experimental») e in
+`docs/installation.md`, con l'invito a segnalare i problemi (issue su GitHub o Discord). Confermate le decisioni del
+W4a: P36, tag `v1.1.0` sul candidato `c4ccdbb` (nessun nuovo build), DOI «concept» in `CITATION.cff` finché Zenodo non
+dà quello della 1.1.0. Esiti del rilascio (tag, release, impronte riscaricate, DOI): sotto la lista, e `63` passi 10–14.
+
+**Lista «1.1.1»** (regola di stop della `63` §3.1; le voci 1–6 sono anche nelle note di rilascio, «Planned for 1.1.1»):
+
+| # | Voce | Da dove | Perché non è nella 1.1.0 |
+|---|---|---|---|
+| 1 | **Megatest W1–W18** di Windows e Linux nelle VM UTM (`62` §3.16, guida `docs/megatest-1.1.md`, D65-6 (a)); con l'esito, Windows e Linux perdono l'etichetta «Experimental» | Decisione del proprietario del 2026-12-22 | Rilascio adesso, Windows e Linux sperimentali |
+| 2 | **MOC 2.1 dal MocServer del CDS** (`MOCDIM = FREQUENCY.SPACE`): oggi rifiutato con `MOC_VERSION_UNSUPPORTED` (D16-6); decidere se leggerne la parte spaziale (`16`) | Test di rete del W4a (`test_read_moc_url_network`, §3.12 punto 7) | Cambio del servizio, errore dichiarato; i `Moc.fits` dei HiPS sono ancora 1.x |
+| 3 | **`scripts/validate_profiles.py` non si ferma** su tutto il giro quando SIMBAD non risponde per un oggetto: passa al successivo e lo scrive | Validazione del W4a (§3.12 punto 7) | Strumento di validazione, non dell'app |
+| 4 | **`faulthandler_timeout`** di pytest, per avere la pila del test fermo (blocco della suite verso il 90 % sul runner Windows senza che scattasse il limite di 120 s; il 2026-12-17 anche il job macOS di `tests.yml` su `f8bbac8` annullato dopo 2 ore, esecuzione 50119190577) | `tests.yml` del W4a | Solo la suite dei test |
+| 5 | **Test intermittenti** sui runner lenti: `test_t23_adql_async_and_cancel` (macOS), `test_t11_sections_arrive_in_the_order_of_their_times` (Windows, margine di 3 s) | `tests.yml` del W4a | Passano alla ripetizione e in locale; solo tempi dei runner |
+| 6 | Dalla lista «1.0.1» (`64` §3.9), non ancora fatte: righe lunghe tagliate nel pannello dell'assistente; immagini del README (D62-5) | `64` §3.9 | Solo aspetto e documentazione |
+| 7 | **Test di rete legati a SIMBAD:** con SIMBAD giù (CDS e Harvard) i nomi si risolvono con NED, che dà altre posizioni senza epoca o non conosce il nome; `test_moc_from_image_blocks_dss_network` (M 45 da NED: RA 56,869° invece di 56,601°, altro ritaglio DSS, area 4,1538 invece di 4,1399 deg²; il MOC resta identico al ricalcolo pixel per pixel), `test_demo_pleiadi` (Alcyone non in NED), i profili di `test_network_three_objects` (controparte Gaia non trovata senza epoca). Proposta: coordinate fisse nei test che non provano il risolutore dei nomi, o salto dichiarato quando risponde solo NED | Test di rete del W4b (2026-12-22) | Comportamento dichiarato di AstroTwo (servizio usato scritto, epoca mai assunta); solo i test |
+| 8 | **Descrizione in `.zenodo.json`:** dice ancora «a macOS application» (e la parola chiave `macOS`); aggiornarla a macOS, Windows e Linux prima del prossimo archivio (il record della 1.1.0 ha già quel testo) | Verifica del record Zenodo della 1.1.0 (W4b) | Solo metadati; da decidere il testo |
+
+**Esiti del rilascio (2026-12-22):**
+
+- **Documenti** (commit `dca3e55`, solo documentazione): `README.md` con la sezione *Download* (macOS «Tested by
+  hand», Windows e Linux «Experimental») e l'invito a segnalare i problemi; `docs/installation.md` con l'avviso nelle
+  sezioni Windows e Linux e i limiti; `docs/megatest-runs/1.1.0.md`. Suite di default: 1454 passati, 7 saltati; ruff
+  pulito. Il link a Discord non c'è nel repository: le note rimandano al sito del progetto.
+- **Test di rete** (Mac, a parte, su `main` dopo `f8bbac8`, stesso codice di `c4ccdbb`): 29 passati, 20 falliti, 3
+  saltati (HTTP 404 del CDS con la sonda). **Nessun errore di AstroTwo:** SIMBAD (CDS e Harvard: timeout, 503, 504),
+  VizieR, XMatch, HiPS catalogue del CDS, MAST TAP e EPN-TAP di Parigi giù o sovraccarichi; con SIMBAD giù i nomi da
+  NED (voce 7 sopra); MOC 2.1 del MocServer (voce 2). Riprovato a parte `test_moc_from_image_blocks_dss_network`:
+  stesso esito, causa verificata (centro di M 45 da NED; con il centro di SIMBAD dalla cache l'area è 4,13991 deg²).
+- **Tag** `v1.1.0` (annotato, «AstroTwo 1.1.0») su `c4ccdbb`; push di `main` (`f8bbac8..dca3e55`) e del tag.
+- **Release su GitHub** «AstroTwo 1.1.0», non pre-release, «latest», con i quattro pacchetti e i quattro `.sha256`
+  (https://github.com/guidogg13/AstroTwo/releases/tag/v1.1.0). File riscaricati con `gh release download`: dimensioni
+  uguali, `shasum -a 256 -c` OK su tutti e quattro, `.sha256` identici agli originali.
+- **Zenodo:** record 25530772, DOI della versione **`10.5281/zenodo.25530772`**, DOI «concept»
+  `10.5281/zenodo.24314749` (`isVersionOf`), autore «Ratti, Guido», licenza `gpl-3.0-or-later`, versione `v1.1.0`
+  (dal tag, come per la 1.0.0), data 2026-12-22; `CITATION.cff` con il DOI della versione e `date-released`
+  2026-12-22 (passo 14), `README.md` con il DOI della 1.1.0 (commit `fbc9a86`, solo metadati, spinto); note della
+  release su GitHub aggiornate con il DOI.
+
 ## 4. Cosa NON fa
 
 - Non cambia niente su macOS: nessun comportamento nuovo, nessun nuovo `.dmg`, la 1.0 resta quella del build 9.
@@ -404,6 +455,8 @@ merge su `main` deciso dal proprietario. Nessuna release, tag, versione o `.dmg`
 - Non fa il push del workflow, non crea tag né release.
 - Nel W3 non porta il controllo con le mani su Windows e Linux (D65-12), non unisce `windows-linux` né `gesti-mani` a
   `main`, non fa il megatest in UTM né il rilascio 1.1 (sprint W4), non aggiorna Astropy (D65-15).
+- Nel W4b non fa nuovi build (si pubblicano i pacchetti costruiti da `c4ccdbb`), non tocca `gesti-mani` né il sito
+  (`astrotwo-site`: testo per il proprietario in `dist/sito-1.1.0.md`, fuori dal repository).
 - Nel W4a non tocca `gesti-mani`, non crea tag né release (W4b, dopo il megatest del proprietario), non porta il
   controllo con le mani in nessun sistema della 1.1.
 
@@ -568,3 +621,4 @@ solo Windows; altrimenti resta 8.0.1, scritto qui (§3.12 punti 3 e 7).
 | 2026-12-17 | Claude Code | **Sprint W4a** (decisioni del proprietario del 2026-12-17): nota in testa, nuova §3.12 (unione su `main`, Mesa 26.3.1 per Windows con W2 riscritto e nuovo W7, Astropy 8.0.3 senza la correzione solo Windows, versione 1.1.0, documenti, guida al megatest), §4, §7, §12 T14–T16, §13 D65-6, D65-13, D65-15 decise. Stato del file: bozza. |
 | 2026-12-17 | Claude Code | **Sprint W4a, P36:** nuovo punto P36 (cache: `os.replace` del file di una voce letta da un altro thread su Windows → `PermissionError`; ora nuovi tentativi per circa 1,9 s, poi `CACHE_UNAVAILABLE`), trovato da `tests.yml` sul runner Windows (esecuzione 50072223738); `04` §3 e registro annotati. Stato invariato (`bozza`). |
 | 2026-12-17 | Claude Code | **Sprint W4a, esiti:** §3.12 punto 7 (tests.yml, D65-15 con i confronti dei profili, test di rete, build di prova e candidato 1.1.0 con byte, SHA-256 e controlli, test saltati, osservazioni per la 1.1.1). Stato invariato (`bozza`). |
+| 2026-12-22 | Claude Code | **Sprint W4b (decisioni del proprietario del 2026-12-22):** nota in testa, nuova §3.13 (rilascio 1.1.0 senza megatest a mano di Windows e Linux, sperimentali; lista «1.1.1» con 8 voci; esiti: documenti, test di rete, tag `v1.1.0` su `c4ccdbb`, release con impronte riscaricate, DOI `10.5281/zenodo.25530772`), §4. Stato invariato (`bozza`). |
